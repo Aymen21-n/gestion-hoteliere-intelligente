@@ -1,0 +1,7 @@
+app:
+  jwt:
+    secret: integration-test-secret-key-at-least-thirty-two-bytes
+    expiration-seconds: 3600
+  seed-admin:
+    username: admin
+    password: Admin12345
