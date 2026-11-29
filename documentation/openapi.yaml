@@ -1,0 +1,1024 @@
+openapi: 3.0.3
+info:
+  title: Smart Hotel Management API
+  version: 1.0.0
+  description: |
+    REST contract of the Spring Boot backend. The frontend only talks to this API.
+    The AI service (FastAPI) is never exposed to the frontend.
+
+    Roles: RECEPTIONIST < MANAGER < ADMIN (each role inherits the rights of the previous one).
+    The minimum role of each operation is given in x-min-role.
+    Every endpoint except POST /api/auth/login requires a Bearer JWT.
+
+    Conventions:
+    - Dates are ISO 8601 (YYYY-MM-DD), timestamps are UTC (date-time).
+    - Lists are paginated with page (0-based) and size and return a Page object.
+    - Errors always use the ApiError schema (400, 401, 403, 404, 409).
+    - If the AI service is down, a reservation is still created and prediction.status is NOT_COMPUTED.
+    - Risk level from the cancellation probability: LOW below 0.30, MEDIUM from 0.30 to 0.60, HIGH from 0.60.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Users
+  - name: Rooms
+  - name: Clients
+  - name: Reservations
+  - name: Overbooking
+  - name: Analytics
+  - name: Settings
+paths:
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and get a JWT
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      operationId: getCurrentUser
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/users:
+    get:
+      tags: [Users]
+      summary: List users
+      operationId: listUsers
+      x-min-role: ADMIN
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Users]
+      summary: Create a user
+      operationId: createUser
+      x-min-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreateRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/users/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      tags: [Users]
+      summary: Update a user (role, name, active flag, optional new password)
+      operationId: updateUser
+      x-min-role: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdateRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Users]
+      summary: Delete a user
+      operationId: deleteUser
+      x-min-role: ADMIN
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/room-types:
+    get:
+      tags: [Rooms]
+      summary: List room types
+      operationId: listRoomTypes
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Room types
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RoomType' }
+    post:
+      tags: [Rooms]
+      summary: Create a room type
+      operationId: createRoomType
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomTypeRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoomType' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/room-types/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      tags: [Rooms]
+      summary: Update a room type
+      operationId: updateRoomType
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomTypeRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoomType' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Rooms]
+      summary: Delete a room type (409 if rooms use it)
+      operationId: deleteRoomType
+      x-min-role: MANAGER
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/rooms:
+    get:
+      tags: [Rooms]
+      summary: List rooms
+      operationId: listRooms
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: roomTypeId, in: query, schema: { type: integer, format: int64 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/RoomStatus' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Page of rooms
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoomPage' }
+    post:
+      tags: [Rooms]
+      summary: Create a room
+      operationId: createRoom
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/rooms/available:
+    get:
+      tags: [Rooms]
+      summary: Rooms free for the whole period [checkIn, checkOut)
+      operationId: listAvailableRooms
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: checkIn, in: query, required: true, schema: { type: string, format: date } }
+        - { name: checkOut, in: query, required: true, schema: { type: string, format: date } }
+        - { name: roomTypeId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Available rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Room' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/rooms/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Rooms]
+      summary: Get a room
+      operationId: getRoom
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Room
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Rooms]
+      summary: Update a room
+      operationId: updateRoom
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Rooms]
+      summary: Delete a room (409 if it has reservations)
+      operationId: deleteRoom
+      x-min-role: MANAGER
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/clients:
+    get:
+      tags: [Clients]
+      summary: Search clients by name, email or phone
+      operationId: listClients
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Page of clients
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientPage' }
+    post:
+      tags: [Clients]
+      summary: Create a client
+      operationId: createClient
+      x-min-role: RECEPTIONIST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/clients/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Clients]
+      summary: Get a client
+      operationId: getClient
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Client
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Clients]
+      summary: Update a client
+      operationId: updateClient
+      x-min-role: RECEPTIONIST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Clients]
+      summary: Delete a client (409 if it has reservations)
+      operationId: deleteClient
+      x-min-role: MANAGER
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations:
+    get:
+      tags: [Reservations]
+      summary: Search reservations
+      operationId: listReservations
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ReservationStatus' } }
+        - { name: clientId, in: query, schema: { type: integer, format: int64 } }
+        - { name: arrivalFrom, in: query, schema: { type: string, format: date } }
+        - { name: arrivalTo, in: query, schema: { type: string, format: date } }
+        - { name: riskLevel, in: query, schema: { $ref: '#/components/schemas/RiskLevel' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Page of reservations
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationPage' }
+    post:
+      tags: [Reservations]
+      summary: Create a reservation (status CONFIRMED) and compute its cancellation prediction
+      operationId: createReservation
+      x-min-role: RECEPTIONIST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Reservations]
+      summary: Get a reservation with its prediction
+      operationId: getReservation
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Reservation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Reservations]
+      summary: Update a reservation (only CONFIRMED ones). Increments bookingChanges and recomputes the prediction.
+      operationId: updateReservation
+      x-min-role: RECEPTIONIST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations/{id}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Reservations]
+      summary: Cancel a reservation (CONFIRMED to CANCELED)
+      operationId: cancelReservation
+      x-min-role: RECEPTIONIST
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: Canceled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations/{id}/check-in:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Reservations]
+      summary: Check the guest in (CONFIRMED to CHECKED_IN, a room must be assigned)
+      operationId: checkInReservation
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Checked in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations/{id}/check-out:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Reservations]
+      summary: Check the guest out (CHECKED_IN to CHECKED_OUT)
+      operationId: checkOutReservation
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Checked out
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/reservations/{id}/prediction:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Reservations]
+      summary: Recompute the cancellation prediction (useful after a NOT_COMPUTED)
+      operationId: recomputePrediction
+      x-min-role: RECEPTIONIST
+      responses:
+        '200':
+          description: Prediction
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prediction' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/overbooking/recommendation:
+    post:
+      tags: [Overbooking]
+      summary: Recommended number of extra bookings for a night, under a refusal-risk threshold
+      operationId: recommendOverbooking
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OverbookingRequest' }
+      responses:
+        '200':
+          description: Recommendation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OverbookingRecommendation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: AI service unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/simulations/overbooking:
+    post:
+      tags: [Overbooking]
+      summary: What-if Monte-Carlo simulation (same result shape as the recommendation)
+      operationId: simulateOverbooking
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SimulationRequest' }
+      responses:
+        '200':
+          description: Simulation result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OverbookingRecommendation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: AI service unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/forecast/occupancy:
+    get:
+      tags: [Analytics]
+      summary: Expected occupancy per day
+      operationId: getOccupancyForecast
+      x-min-role: MANAGER
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Defaults to today }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        '200':
+          description: One entry per day
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OccupancyForecastDay' }
+  /api/risks/overview:
+    get:
+      tags: [Analytics]
+      summary: Reservations at risk for an arrival period, with totals per risk level
+      operationId: getRiskOverview
+      x-min-role: MANAGER
+      parameters:
+        - { name: arrivalFrom, in: query, schema: { type: string, format: date } }
+        - { name: arrivalTo, in: query, schema: { type: string, format: date } }
+        - { name: minLevel, in: query, schema: { $ref: '#/components/schemas/RiskLevel' } }
+      responses:
+        '200':
+          description: Risk overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RiskOverview' }
+  /api/kpi/summary:
+    get:
+      tags: [Analytics]
+      summary: Headline KPIs for a period
+      operationId: getKpiSummary
+      x-min-role: MANAGER
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: KPIs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KpiSummary' }
+  /api/kpi/timeseries:
+    get:
+      tags: [Analytics]
+      summary: One KPI over time (for charts)
+      operationId: getKpiTimeSeries
+      x-min-role: MANAGER
+      parameters:
+        - { name: metric, in: query, required: true, schema: { $ref: '#/components/schemas/KpiMetric' } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: granularity, in: query, schema: { type: string, enum: [DAY, WEEK, MONTH], default: DAY } }
+        - { name: roomTypeId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Points
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TimeSeriesPoint' }
+  /api/settings/hotel:
+    get:
+      tags: [Settings]
+      summary: Hotel parameters used by overbooking and simulation
+      operationId: getHotelSettings
+      x-min-role: MANAGER
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HotelSettings' }
+    put:
+      tags: [Settings]
+      summary: Update hotel parameters
+      operationId: updateHotelSettings
+      x-min-role: MANAGER
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HotelSettings' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HotelSettings' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/ai/model:
+    get:
+      tags: [Settings]
+      summary: Information on the deployed prediction model
+      operationId: getModelInfo
+      x-min-role: MANAGER
+      responses:
+        '200':
+          description: Model info
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModelInfo' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  responses:
+    ValidationError:
+      description: Invalid input
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthorized:
+      description: Missing, invalid or expired token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: Role not allowed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Conflict:
+      description: Business rule violated (room overlap, invalid status transition, duplicate, resource in use)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer, example: 400 }
+        error: { type: string, example: Bad Request }
+        message: { type: string }
+        path: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+    Page:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    Role:
+      type: string
+      enum: [RECEPTIONIST, MANAGER, ADMIN]
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+    LoginResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer, description: Seconds }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+    UserCreateRequest:
+      type: object
+      required: [username, password, fullName, role]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 50 }
+        password: { type: string, format: password, minLength: 8 }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+    UserUpdateRequest:
+      type: object
+      properties:
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+        password: { type: string, format: password, minLength: 8 }
+    RoomType:
+      allOf:
+        - { $ref: '#/components/schemas/RoomTypeRequest' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64, readOnly: true }
+    RoomTypeRequest:
+      type: object
+      required: [code, name, maxGuests, baseRate]
+      properties:
+        code: { type: string, example: A, description: Matches the anonymized room type codes of the dataset }
+        name: { type: string, example: Double room }
+        maxGuests: { type: integer, minimum: 1 }
+        baseRate: { type: number, format: double, description: Default nightly rate }
+    RoomStatus:
+      type: string
+      enum: [AVAILABLE, OUT_OF_SERVICE]
+      description: Occupancy is derived from reservations, not stored here.
+    RoomRequest:
+      type: object
+      required: [number, roomTypeId]
+      properties:
+        number: { type: string, example: '204' }
+        floor: { type: integer }
+        roomTypeId: { type: integer, format: int64 }
+        status: { $ref: '#/components/schemas/RoomStatus' }
+    Room:
+      allOf:
+        - { $ref: '#/components/schemas/RoomRequest' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64, readOnly: true }
+            roomType: { $ref: '#/components/schemas/RoomType' }
+    RoomPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/Room' }
+    ClientRequest:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        country: { type: string, example: PRT, description: ISO 3166-1 alpha-3 code, as in the dataset }
+    Client:
+      allOf:
+        - { $ref: '#/components/schemas/ClientRequest' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64, readOnly: true }
+            previousCancellations: { type: integer, readOnly: true }
+            previousBookingsNotCanceled: { type: integer, readOnly: true }
+            createdAt: { type: string, format: date-time, readOnly: true }
+    ClientPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/Client' }
+    ReservationStatus:
+      type: string
+      enum: [CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELED, NO_SHOW]
+    MealPlan:
+      type: string
+      enum: [NO_MEAL, BB, HB, FB]
+    DepositType:
+      type: string
+      enum: [NO_DEPOSIT, NON_REFUND, REFUNDABLE]
+    MarketSegment:
+      type: string
+      enum: [ONLINE_TA, OFFLINE_TA_TO, DIRECT, GROUPS, CORPORATE, COMPLEMENTARY, AVIATION]
+    DistributionChannel:
+      type: string
+      enum: [TA_TO, DIRECT, CORPORATE, GDS]
+    CustomerType:
+      type: string
+      enum: [TRANSIENT, TRANSIENT_PARTY, CONTRACT, GROUP]
+    RiskLevel:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+    ReservationRequest:
+      type: object
+      required: [clientId, roomTypeId, checkInDate, checkOutDate, adults, nightlyRate]
+      properties:
+        clientId: { type: integer, format: int64 }
+        roomTypeId: { type: integer, format: int64 }
+        roomId: { type: integer, format: int64, nullable: true, description: Optional at booking time, required for check-in. The backend rejects overlapping stays on the same room (409). }
+        checkInDate: { type: string, format: date }
+        checkOutDate: { type: string, format: date, description: Must be after checkInDate }
+        adults: { type: integer, minimum: 1 }
+        children: { type: integer, minimum: 0, default: 0 }
+        babies: { type: integer, minimum: 0, default: 0 }
+        mealPlan: { $ref: '#/components/schemas/MealPlan' }
+        depositType: { $ref: '#/components/schemas/DepositType' }
+        marketSegment: { $ref: '#/components/schemas/MarketSegment' }
+        distributionChannel: { $ref: '#/components/schemas/DistributionChannel' }
+        customerType: { $ref: '#/components/schemas/CustomerType' }
+        nightlyRate: { type: number, format: double, minimum: 0 }
+        specialRequests: { type: integer, minimum: 0, default: 0 }
+        parkingSpaces: { type: integer, minimum: 0, default: 0 }
+    Reservation:
+      allOf:
+        - { $ref: '#/components/schemas/ReservationRequest' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64, readOnly: true }
+            reference: { type: string, readOnly: true, example: RES-2026-000123 }
+            status: { $ref: '#/components/schemas/ReservationStatus' }
+            client: { $ref: '#/components/schemas/Client' }
+            roomType: { $ref: '#/components/schemas/RoomType' }
+            room: { $ref: '#/components/schemas/Room' }
+            totalNights: { type: integer, readOnly: true }
+            totalPrice: { type: number, format: double, readOnly: true }
+            leadTimeDays: { type: integer, readOnly: true, description: Days between creation and check-in }
+            bookingChanges: { type: integer, readOnly: true }
+            isRepeatedGuest: { type: boolean, readOnly: true }
+            createdAt: { type: string, format: date-time, readOnly: true }
+            updatedAt: { type: string, format: date-time, readOnly: true }
+            prediction: { $ref: '#/components/schemas/Prediction' }
+    ReservationPage:
+      allOf:
+        - { $ref: '#/components/schemas/Page' }
+        - type: object
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/Reservation' }
+    Prediction:
+      type: object
+      properties:
+        status: { type: string, enum: [COMPUTED, NOT_COMPUTED] }
+        cancellationProbability: { type: number, format: double, minimum: 0, maximum: 1, nullable: true }
+        riskLevel: { $ref: '#/components/schemas/RiskLevel' }
+        topFactors:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/Factor' }
+        modelVersion: { type: string, nullable: true }
+        computedAt: { type: string, format: date-time, nullable: true }
+    Factor:
+      type: object
+      properties:
+        feature: { type: string, example: lead_time }
+        label: { type: string, example: Lead time of 240 days }
+        impact: { type: number, format: double, description: SHAP value, positive increases the cancellation risk }
+        direction: { type: string, enum: [INCREASES_RISK, DECREASES_RISK] }
+    OverbookingRequest:
+      type: object
+      required: [date]
+      properties:
+        date: { type: string, format: date, description: Night to analyse }
+        roomTypeId: { type: integer, format: int64, nullable: true, description: Omit for the whole hotel }
+        riskThreshold: { type: number, format: double, minimum: 0, maximum: 1, nullable: true, description: Defaults to the hotel settings }
+        relocationCost: { type: number, format: double, nullable: true, description: Defaults to the hotel settings }
+        maxExtraBookings: { type: integer, minimum: 1, default: 20 }
+        runs: { type: integer, minimum: 1000, maximum: 100000, default: 10000, description: Monte-Carlo runs }
+    SimulationRequest:
+      allOf:
+        - { $ref: '#/components/schemas/OverbookingRequest' }
+        - type: object
+          properties:
+            cancellationProbabilityMultiplier: { type: number, format: double, minimum: 0, default: 1.0, description: What-if on the cancellation level (1.2 = 20 percent more cancellations) }
+            roomsOutOfService: { type: integer, minimum: 0, default: 0 }
+            capacityOverride: { type: integer, minimum: 1, nullable: true }
+    OverbookingRecommendation:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        capacity: { type: integer }
+        confirmedReservations: { type: integer }
+        expectedCancellations: { type: number, format: double }
+        expectedShowUps: { type: number, format: double }
+        riskThreshold: { type: number, format: double }
+        recommendedExtraBookings: { type: integer, description: Largest k whose refusal risk stays under the threshold }
+        refusalRiskAtRecommendation: { type: number, format: double }
+        expectedGain: { type: number, format: double }
+        modelVersion: { type: string }
+        riskCurve:
+          type: array
+          items:
+            type: object
+            properties:
+              extraBookings: { type: integer }
+              refusalRisk: { type: number, format: double, description: P(guests present greater than capacity) }
+              expectedGain: { type: number, format: double }
+    OccupancyForecastDay:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        capacity: { type: integer }
+        confirmedReservations: { type: integer }
+        expectedCancellations: { type: number, format: double }
+        expectedOccupiedRooms: { type: number, format: double }
+        expectedOccupancyRate: { type: number, format: double, minimum: 0, maximum: 1 }
+    RiskOverview:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            low: { type: integer }
+            medium: { type: integer }
+            high: { type: integer }
+            expectedCancellations: { type: number, format: double }
+            revenueAtRisk: { type: number, format: double }
+        reservations:
+          type: array
+          items: { $ref: '#/components/schemas/Reservation' }
+    KpiSummary:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totalReservations: { type: integer }
+        occupancyRate: { type: number, format: double }
+        adr: { type: number, format: double, description: Average daily rate }
+        revpar: { type: number, format: double, description: Revenue per available room }
+        cancellationRate: { type: number, format: double }
+        revenue: { type: number, format: double }
+        averageLeadTimeDays: { type: number, format: double }
+        reservationsByStatus:
+          type: object
+          additionalProperties: { type: integer }
+    KpiMetric:
+      type: string
+      enum: [OCCUPANCY_RATE, ADR, REVPAR, CANCELLATION_RATE, REVENUE, RESERVATIONS]
+    TimeSeriesPoint:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        value: { type: number, format: double }
+    HotelSettings:
+      type: object
+      required: [overbookingRiskThreshold, relocationCostPerGuest]
+      properties:
+        hotelName: { type: string }
+        totalRooms: { type: integer, readOnly: true, description: Computed from the rooms in service }
+        overbookingRiskThreshold: { type: number, format: double, minimum: 0, maximum: 1, example: 0.05 }
+        relocationCostPerGuest: { type: number, format: double, minimum: 0 }
+        lowRiskMax: { type: number, format: double, default: 0.30 }
+        highRiskMin: { type: number, format: double, default: 0.60 }
+    ModelInfo:
+      type: object
+      properties:
+        version: { type: string }
+        trainedAt: { type: string, format: date-time }
+        available: { type: boolean }
+        metrics:
+          type: object
+          properties:
+            aucRoc: { type: number, format: double }
+            aucPr: { type: number, format: double }
+            f1: { type: number, format: double }
+            brier: { type: number, format: double }
