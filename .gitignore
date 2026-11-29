@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 *.xlsx
 *.csv
+ai-service/data/*
+!ai-service/data/.gitkeep
+ai-service/models/*
+!ai-service/models/.gitkeep
