@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: hotel-backend
+  datasource:
+    url: jdbc:mysql://localhost:3307/hotel_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: hotel
+    password: hotel
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
