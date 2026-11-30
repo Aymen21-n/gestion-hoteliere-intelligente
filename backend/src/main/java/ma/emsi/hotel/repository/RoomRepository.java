@@ -22,6 +22,7 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     boolean existsByNumber(String number);
     boolean existsByRoomTypeId(Long roomTypeId);
     long countByStatus(RoomStatus status);
+    long countByStatusAndRoomTypeId(RoomStatus status, Long roomTypeId);
 
     @Query("""
         select r from Room r

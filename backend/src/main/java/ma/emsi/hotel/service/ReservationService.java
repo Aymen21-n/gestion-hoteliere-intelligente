@@ -15,6 +15,11 @@ import org.springframework.transaction.annotation.Isolation;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import ma.emsi.hotel.config.AiProperties;
+import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +29,9 @@ public class ReservationService {
     private final ClientService clients;
     private final RoomTypeService types;
     private final RoomService rooms;
+
+    private final AiClient aiClient;
+    private final AiProperties aiProperties;
 
     @Transactional(readOnly = true)
     public PageResponse<ReservationDto> list(ReservationStatus status, Long clientId, LocalDate from, LocalDate to,
@@ -54,8 +62,11 @@ public class ReservationService {
         markNotComputed(r);
         r = repo.saveAndFlush(r);
         r.setReference(String.format("RES-%d-%06d", LocalDate.now().getYear(), r.getId()));
+        r = repo.save(r);
+        computePrediction(r);
         return Mapper.toDto(repo.save(r));
     }
+
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReservationDto update(Long id, ReservationRequest q) {
@@ -70,6 +81,8 @@ public class ReservationService {
         Mapper.apply(q, r, c, t, room);
         r.setBookingChanges(r.getBookingChanges() + 1);
         markNotComputed(r);
+        r = repo.save(r);
+        computePrediction(r);
         return Mapper.toDto(repo.save(r));
     }
 
@@ -106,7 +119,25 @@ public class ReservationService {
 
     /** Placeholder until the AI integration (step 9): returns the stored prediction. */
     @Transactional(readOnly = true)
-    public PredictionDto recomputePrediction(Long id) { return Mapper.prediction(find(id)); }
+    public PredictionDto recomputePrediction(Long id) {
+        Reservation r = find(id);
+        computePrediction(r);
+        r = repo.save(r);
+        return Mapper.prediction(r);
+    }
+
+    public int recomputeUpcomingWithoutScore() {
+        List<Reservation> reservations = repo.upcomingWithoutScore(LocalDate.now());
+        int computed = 0;
+        for (Reservation r : reservations) {
+            PredictionStatus before = r.getPredictionStatus();
+            computePrediction(r);
+            repo.save(r);
+            if (before == PredictionStatus.NOT_COMPUTED && r.getPredictionStatus() == PredictionStatus.COMPUTED)
+                computed++;
+        }
+        return computed;
+    }
 
     // ----- helpers -----
     private void validate(ReservationRequest q) {
@@ -140,6 +171,38 @@ public class ReservationService {
         r.setModelVersion(null);
         r.setPredictionComputedAt(null);
     }
+
+    private void computePrediction(Reservation r) {
+        markNotComputed(r);
+        if (aiClient == null || aiProperties == null) return;
+        String hotelName = ("Resort Hotel".equals(aiProperties.getHotelName())
+                || "City Hotel".equals(aiProperties.getHotelName()))
+                ? aiProperties.getHotelName() : "City Hotel";
+
+        Client c = r.getClient();
+        AiDtos.PredictionFeatures features = new AiDtos.PredictionFeatures(
+                r.getLeadTimeDays(), r.getCheckInDate(), r.getCheckOutDate(),
+                r.getAdults(), r.getChildren(), r.getBabies(),
+                r.getMealPlan() == null ? "NO_MEAL" : r.getMealPlan(),
+                r.getDepositType() == null ? "NO_DEPOSIT" : r.getDepositType(),
+                r.getMarketSegment() == null ? "DIRECT" : r.getMarketSegment(),
+                r.getDistributionChannel() == null ? "DIRECT" : r.getDistributionChannel(),
+                r.getCustomerType() == null ? "TRANSIENT" : r.getCustomerType(),
+                r.getRoomType().getCode(), r.getNightlyRate(), r.getSpecialRequests(), r.getParkingSpaces(),
+                r.getBookingChanges(), r.isRepeatedGuest(), c.getPreviousCancellations(),
+                c.getPreviousBookingsNotCanceled(), c.getCountry(), hotelName, false);
+
+        aiClient.predict(features).ifPresent(response -> {
+            double probability = response.cancellationProbability();
+            r.setPredictionStatus(PredictionStatus.COMPUTED);
+            r.setCancellationProbability(BigDecimal.valueOf(probability).setScale(5, java.math.RoundingMode.HALF_UP));
+            r.setRiskLevel(probability < 0.30 ? RiskLevel.LOW : probability < 0.60 ? RiskLevel.MEDIUM : RiskLevel.HIGH);
+            r.setTopFactors(response.topFactors());
+            r.setModelVersion(response.modelVersion());
+            r.setPredictionComputedAt(LocalDateTime.now());
+        });
+    }
+
 
     @Transactional(readOnly = true)
     public Reservation find(Long id) {

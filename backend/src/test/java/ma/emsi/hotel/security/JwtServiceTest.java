@@ -27,7 +27,11 @@ class JwtServiceTest {
     void rejectsTamperedToken() {
         JwtService service = new JwtService(SECRET, 3600);
         String token = service.generateToken(user());
-        String tampered = token.substring(0, token.length() - 1) + (token.endsWith("a") ? "b" : "a");
+        String[] parts = token.split("\\.");
+        char firstPayloadChar = parts[1].charAt(0);
+        char replacement = firstPayloadChar == 'a' ? 'b' : 'a';
+        parts[1] = replacement + parts[1].substring(1);
+        String tampered = String.join(".", parts);
 
         assertThrows(JwtException.class, () -> service.isTokenValid(tampered,
                 org.springframework.security.core.userdetails.User.withUsername("manager").password("x").roles("MANAGER").build()));

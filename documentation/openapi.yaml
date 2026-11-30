@@ -560,6 +560,11 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/OccupancyForecastDay' }
+        '503':
+          description: AI service unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/risks/overview:
     get:
       tags: [Analytics]
@@ -611,6 +616,21 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/TimeSeriesPoint' }
+  /api/kpi/distribution:
+    get:
+      tags: [Analytics]
+      summary: Reservation distribution by channel, segment and room type
+      operationId: getKpiDistribution
+      x-min-role: MANAGER
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Distribution KPIs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KpiDistribution' }
   /api/settings/hotel:
     get:
       tags: [Settings]
@@ -652,6 +672,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ModelInfo' }
+  /api/reservations/predictions/recompute-all:
+    post:
+      tags: [Reservations]
+      summary: Recompute all upcoming reservation scores that are not calculated
+      operationId: recomputeAllUpcomingPredictions
+      x-min-role: MANAGER
+      responses:
+        '200':
+          description: Recalculation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recomputed: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   securitySchemes:
     bearerAuth:
@@ -932,6 +968,7 @@ components:
             cancellationProbabilityMultiplier: { type: number, format: double, minimum: 0, default: 1.0, description: What-if on the cancellation level (1.2 = 20 percent more cancellations) }
             roomsOutOfService: { type: integer, minimum: 0, default: 0 }
             capacityOverride: { type: integer, minimum: 1, nullable: true }
+            extraBookings: { type: integer, minimum: 0, required: true, description: Fixed number of additional reservations for the what-if scenario }
     OverbookingRecommendation:
       type: object
       properties:
@@ -967,12 +1004,10 @@ components:
       properties:
         summary:
           type: object
-          properties:
-            low: { type: integer }
-            medium: { type: integer }
-            high: { type: integer }
-            expectedCancellations: { type: number, format: double }
-            revenueAtRisk: { type: number, format: double }
+          additionalProperties: { type: integer }
+        totals:
+          type: object
+          additionalProperties: { type: number, format: double }
         reservations:
           type: array
           items: { $ref: '#/components/schemas/Reservation' }
@@ -989,6 +1024,15 @@ components:
         revenue: { type: number, format: double }
         averageLeadTimeDays: { type: number, format: double }
         reservationsByStatus:
+          type: object
+          additionalProperties: { type: integer }
+        reservationsByChannel:
+          type: object
+          additionalProperties: { type: integer }
+        reservationsBySegment:
+          type: object
+          additionalProperties: { type: integer }
+        reservationsByRoomType:
           type: object
           additionalProperties: { type: integer }
     KpiMetric:
@@ -1022,3 +1066,15 @@ components:
             aucPr: { type: number, format: double }
             f1: { type: number, format: double }
             brier: { type: number, format: double }
+    KpiDistribution:
+      type: object
+      properties:
+        byChannel:
+          type: object
+          additionalProperties: { type: integer }
+        bySegment:
+          type: object
+          additionalProperties: { type: integer }
+        byRoomType:
+          type: object
+          additionalProperties: { type: integer }

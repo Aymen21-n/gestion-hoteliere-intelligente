@@ -77,6 +77,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "Opération refusée : contrainte d'intégrité violée", r, List.of());
     }
 
+    @ExceptionHandler(AiUnavailableException.class)
+    ResponseEntity<ApiError> aiUnavailable(AiUnavailableException e, HttpServletRequest r) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE,
+                "Service IA indisponible: " + e.getMessage(), r, List.of());
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> other(Exception e, HttpServletRequest r) throws Exception {
         if (e instanceof AccessDeniedException || e instanceof AuthenticationException) throw e;

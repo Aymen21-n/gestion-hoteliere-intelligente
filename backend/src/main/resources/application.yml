@@ -22,6 +22,18 @@ app:
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  ai:
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    connect-timeout-ms: ${AI_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${AI_READ_TIMEOUT_MS:5000}
+    # Valeurs acceptées par le contrat Pydantic: City Hotel ou Resort Hotel
+    hotel-name: ${AI_HOTEL_NAME:City Hotel}
+    default-cancellation-probability: ${AI_DEFAULT_CANCELLATION_PROBABILITY:0.30}
+    risk-threshold: ${AI_RISK_THRESHOLD:0.05}
+    revenue-per-room: ${AI_REVENUE_PER_ROOM:100.00}
+    relocation-cost: ${AI_RELOCATION_COST:100.00}
+    n-simulations: ${AI_N_SIMULATIONS:10000}
+    seed: ${AI_SEED:42}
   seed-admin:
     username: ${SEED_ADMIN_USERNAME:admin}
     password: ${SEED_ADMIN_PASSWORD:Admin12345}

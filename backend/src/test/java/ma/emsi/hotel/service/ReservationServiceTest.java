@@ -1,6 +1,8 @@
 package ma.emsi.hotel.service;
 
+import ma.emsi.hotel.config.AiProperties;
 import ma.emsi.hotel.domain.*;
+import ma.emsi.hotel.dto.AiDtos;
 import ma.emsi.hotel.dto.ReservationRequest;
 import ma.emsi.hotel.exception.BadRequestException;
 import ma.emsi.hotel.exception.ConflictException;
@@ -28,6 +30,8 @@ class ReservationServiceTest {
     @Mock ClientService clients;
     @Mock RoomTypeService types;
     @Mock RoomService rooms;
+    @Mock AiProperties aiProperties;
+    @Mock AiClient aiClient;
     @InjectMocks ReservationService service;
 
     private Client client;
@@ -204,6 +208,40 @@ class ReservationServiceTest {
     void checkOutRejectsEveryNonCheckedInStatus(ReservationStatus status) {
         when(repo.findById(5L)).thenReturn(Optional.of(reservation(status, room)));
         assertThrows(ConflictException.class, () -> service.checkOut(5L));
+    }
+
+    @Test
+    void createRecordsComputedScoreWhenAiAvailable() {
+        LocalDate date = LocalDate.now().plusDays(10);
+        ReservationRequest request = request(date, date.plusDays(2), 1, 0, null);
+        when(aiProperties.getHotelName()).thenReturn("City Hotel");
+        when(aiClient.predict(any(AiDtos.PredictionFeatures.class))).thenReturn(Optional.of(
+                new AiDtos.PredictionResponse(0.42, java.util.List.of(java.util.Map.of("feature", "lead_time")), "v2")));
+        when(repo.saveAndFlush(any())).thenAnswer(invocation -> { Reservation r = invocation.getArgument(0); r.setId(8L); return r; });
+        when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.create(request);
+
+        assertEquals(PredictionStatus.COMPUTED, result.prediction().status());
+        assertEquals(new BigDecimal("0.42000"), result.prediction().cancellationProbability());
+        assertEquals(RiskLevel.MEDIUM, result.prediction().riskLevel());
+    }
+
+    @Test
+    void createLeavesPredictionNotComputedWhenAiUnavailable() {
+        LocalDate date = LocalDate.now().plusDays(10);
+        ReservationRequest request = request(date, date.plusDays(2), 1, 0, null);
+        when(aiClient.predict(any(AiDtos.PredictionFeatures.class))).thenReturn(Optional.empty());
+        when(aiProperties.getHotelName()).thenReturn("City Hotel");
+        when(repo.saveAndFlush(any())).thenAnswer(invocation -> { Reservation r = invocation.getArgument(0); r.setId(9L); return r; });
+        when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.create(request);
+
+        assertEquals(PredictionStatus.NOT_COMPUTED, result.prediction().status());
+        assertNull(result.prediction().cancellationProbability());
+        assertNull(result.prediction().modelVersion());
+        assertNull(result.prediction().computedAt());
     }
 
     private ReservationRequest request(LocalDate checkIn, LocalDate checkOut, int adults, int children, Long roomId) {
