@@ -7,6 +7,7 @@ info:
     The AI service (FastAPI) is never exposed to the frontend.
 
     Roles: RECEPTIONIST < MANAGER < ADMIN (each role inherits the rights of the previous one).
+    CLIENT is a separate, self-service role and is never a member of the staff role hierarchy.
     The minimum role of each operation is given in x-min-role.
     Every endpoint except POST /api/auth/login requires a Bearer JWT.
 
@@ -62,6 +63,147 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/register-client:
+    post:
+      tags: [Auth]
+      summary: Public client registration
+      operationId: registerClient
+      security: []
+      description: |
+        Creates a new user with role CLIENT and a new client record. An existing client record with the
+        same email is never linked automatically, to avoid exposing another customer's history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientRegistrationRequest' }
+      responses:
+        '201':
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/public/availability:
+    get:
+      tags: [Rooms]
+      summary: Public room availability grouped by room type
+      operationId: searchPublicAvailability
+      security: []
+      parameters:
+        - { name: checkIn, in: query, required: true, schema: { type: string, format: date } }
+        - { name: checkOut, in: query, required: true, schema: { type: string, format: date } }
+        - { name: guests, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Available room types and prices
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublicAvailability' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/me/profile:
+    get:
+      tags: [Clients]
+      summary: Get the authenticated client's profile
+      operationId: getMyProfile
+      x-min-role: CLIENT
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientProfile' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Clients]
+      summary: Update profile fields other than email and role
+      operationId: updateMyProfile
+      x-min-role: CLIENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientProfileUpdateRequest' }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientProfile' }
+  /api/me/reservations:
+    get:
+      tags: [Reservations]
+      summary: List reservations belonging to the authenticated client
+      operationId: listMyReservations
+      x-min-role: CLIENT
+      responses:
+        '200':
+          description: Reservations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ClientReservation' }
+    post:
+      tags: [Reservations]
+      summary: Create a self-service reservation with a server-side price
+      operationId: createMyReservation
+      x-min-role: CLIENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientReservationCreateRequest' }
+      responses:
+        '201':
+          description: Reservation created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientReservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/me/reservations/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Reservations]
+      summary: Get one own reservation; another client's reservation returns 404
+      operationId: getMyReservation
+      x-min-role: CLIENT
+      responses:
+        '200':
+          description: Reservation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientReservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/me/reservations/{id}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Reservations]
+      summary: Cancel an own confirmed reservation before check-in
+      operationId: cancelMyReservation
+      x-min-role: CLIENT
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: Canceled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientReservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/users:
     get:
       tags: [Users]
@@ -759,7 +901,7 @@ components:
         totalPages: { type: integer }
     Role:
       type: string
-      enum: [RECEPTIONIST, MANAGER, ADMIN]
+      enum: [RECEPTIONIST, MANAGER, ADMIN, CLIENT]
     LoginRequest:
       type: object
       required: [username, password]
@@ -1078,3 +1220,76 @@ components:
         byRoomType:
           type: object
           additionalProperties: { type: integer }
+    ClientRegistrationRequest:
+      type: object
+      required: [firstName, lastName, email, country, password]
+      properties:
+        firstName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 150 }
+        phone: { type: string, maxLength: 30 }
+        country: { type: string, pattern: '^[A-Za-z]{3}$', example: PRT }
+        password: { type: string, format: password, minLength: 8, maxLength: 72 }
+    ClientProfile:
+      type: object
+      properties:
+        id: { type: integer, format: int64, readOnly: true }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email, readOnly: true, description: Never editable }
+        phone: { type: string }
+        country: { type: string }
+    ClientProfileUpdateRequest:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        phone: { type: string, maxLength: 30 }
+        country: { type: string, pattern: '^[A-Za-z]{3}$' }
+    PublicAvailability:
+      type: object
+      properties:
+        roomTypeId: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        maxGuests: { type: integer }
+        available: { type: integer }
+        pricePerNight: { type: number, format: double }
+        totalPrice: { type: number, format: double }
+    ClientReservationCreateRequest:
+      type: object
+      required: [roomTypeId, checkInDate, checkOutDate, adults]
+      properties:
+        roomTypeId: { type: integer, format: int64 }
+        checkInDate: { type: string, format: date }
+        checkOutDate: { type: string, format: date }
+        adults: { type: integer, minimum: 1 }
+        children: { type: integer, minimum: 0, default: 0 }
+        nightlyRate:
+          type: number
+          format: double
+          deprecated: true
+          readOnly: false
+          description: Ignored by the server; nightly price is always calculated from the room type.
+    ClientReservation:
+      type: object
+      description: Dedicated client DTO; no cancellation probability, risk, factors or model version.
+      properties:
+        id: { type: integer, format: int64 }
+        reference: { type: string }
+        status: { $ref: '#/components/schemas/ReservationStatus' }
+        roomTypeId: { type: integer, format: int64 }
+        roomTypeCode: { type: string }
+        roomTypeName: { type: string }
+        checkInDate: { type: string, format: date }
+        checkOutDate: { type: string, format: date }
+        adults: { type: integer }
+        children: { type: integer }
+        nightlyRate: { type: number, format: double }
+        totalNights: { type: integer }
+        totalPrice: { type: number, format: double }
+        distributionChannel: { $ref: '#/components/schemas/DistributionChannel' }
+        marketSegment: { $ref: '#/components/schemas/MarketSegment' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

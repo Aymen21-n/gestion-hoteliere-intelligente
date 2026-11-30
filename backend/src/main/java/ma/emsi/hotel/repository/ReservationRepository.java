@@ -139,4 +139,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     long countOccupiedAt(@Param("date") LocalDate date,
                          @Param("statuses") Collection<ReservationStatus> statuses,
                          @Param("roomTypeId") Long roomTypeId);
+
+    List<Reservation> findAllByClientIdOrderByCheckInDateDescIdDesc(Long clientId);
 }

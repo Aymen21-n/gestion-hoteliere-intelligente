@@ -1,0 +1,7 @@
+ALTER TABLE users DROP CONSTRAINT ck_users_role;
+ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('RECEPTIONIST','MANAGER','ADMIN','CLIENT'));
+
+ALTER TABLE clients ADD COLUMN user_id BIGINT NULL;
+ALTER TABLE clients ADD CONSTRAINT uk_clients_user UNIQUE (user_id);
+ALTER TABLE clients ADD CONSTRAINT fk_clients_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL;
+

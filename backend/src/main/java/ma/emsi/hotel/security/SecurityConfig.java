@@ -59,7 +59,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register-client").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/availability").permitAll()
+                        .requestMatchers("/api/me", "/api/me/**").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")
                         .requestMatchers("/api/users", "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/room-types").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")

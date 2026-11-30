@@ -2,6 +2,7 @@ package ma.emsi.hotel.it;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,6 +61,33 @@ class SecurityRolesIT extends IntegrationTestBase {
         mockMvc.perform(get("/api/kpi/summary")
                         .header("Authorization", bearer(receptionist))
                         .param("from", "2026-12-01").param("to", "2026-12-02"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void clientIsForbiddenFromStaffEndpoints() throws Exception {
+        MvcResult registered = mockMvc.perform(post("/api/auth/register-client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Role\",\"lastName\":\"Client\",\"email\":\"security-client@example.com\",\"country\":\"FRA\",\"password\":\"TestPass123!\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String clientToken = objectMapper.readTree(registered.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        mockMvc.perform(get("/api/clients").header("Authorization", bearer(clientToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/rooms").header("Authorization", bearer(clientToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/room-types").header("Authorization", bearer(clientToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/kpi/summary").header("Authorization", bearer(clientToken))
+                        .param("from", "2026-12-01").param("to", "2026-12-31"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/ai/model").header("Authorization", bearer(clientToken)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/users").header("Authorization", bearer(clientToken)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/me/profile").header("Authorization", bearer(adminToken())))
                 .andExpect(status().isForbidden());
     }
 }
