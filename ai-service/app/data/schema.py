@@ -105,7 +105,6 @@ def to_model_frame(features: ReservationFeatures) -> pd.DataFrame:
                     "GROUP": "Group",
                 }[features.customer_type],
                 "adr": features.nightly_rate,
-                "required_car_parking_spaces": features.parking_spaces,
                 "total_of_special_requests": features.special_requests,
                 "total_nights": total_nights,
                 "total_guests": features.adults + features.children + features.babies,

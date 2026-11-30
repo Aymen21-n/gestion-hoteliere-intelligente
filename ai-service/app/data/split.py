@@ -28,8 +28,7 @@ def temporal_split(
     y_test = featured.loc[test_mask, TARGET].copy()
 
     print(
-        f"Découpage temporel : train={len(X_train):,} lignes "
-        f"({y_train.mean():.1%} d'annulations), test={len(X_test):,} lignes "
-        f"({y_test.mean():.1%} d'annulations)"
+        f"Découpage temporel : train={len(X_train):,} lignes, "
+        f"test={len(X_test):,} lignes (évaluation finale uniquement)"
     )
     return X_train, X_test, y_train, y_test

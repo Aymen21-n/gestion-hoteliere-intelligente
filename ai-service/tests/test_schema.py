@@ -44,6 +44,7 @@ def test_to_model_frame_maps_backend_vocabulary() -> None:
     assert frame.loc[0, "total_nights"] == 3
     assert frame.loc[0, "total_guests"] == 3
     assert frame.loc[0, "has_company"] == 1
+    assert "required_car_parking_spaces" not in frame.columns
 
 
 def test_model_frame_defaults_and_category_identity() -> None:

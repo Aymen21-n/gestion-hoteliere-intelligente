@@ -1,6 +1,6 @@
 # Service de prédiction des annulations
 
-Service FastAPI pour préparer les données de réservations et, dans une étape ultérieure, prédire leur probabilité d'annulation.
+Service FastAPI de prédiction de la probabilité d'annulation des réservations.
 
 ## Préparer l'environnement (Windows)
 
@@ -19,6 +19,65 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 La vérification de disponibilité est accessible sur `http://127.0.0.1:8000/health`.
+L'API reste disponible si aucun modèle n'est installé : `/health` indique alors
+`"modelLoaded": false`, `/model/info` renvoie `{"available": false}` et
+`/predict` répond avec le statut HTTP 503.
+
+## Entraîner le modèle
+
+Placer `hotel_bookings.xlsx` dans `ai-service/data/`, puis lancer depuis ce dossier :
+
+```powershell
+python -m scripts.train_model
+```
+
+Le protocole v3 compare la régression logistique, LightGBM et XGBoost sur quatre
+folds expansifs trimestriels de 2016, puis calibre le modèle retenu sur des
+prédictions OOF et le réajuste sur toutes les données train 2015-2016. Le test
+2017 n'est utilisé qu'une fois à la fin ; une analyse de sensibilité rapporte
+l'effet de variables potentiellement indisponibles au moment de la réservation.
+Le modèle utilise 22 variables explicatives, et les analyses de sensibilité ne servent pas à sélectionner le modèle.
+La variable `required_car_parking_spaces` est exclue car aucun des 7 290 séjours avec une place de parking demandée n'a été annulé.
+Ce champ n'est renseigné que pour les clients effectivement arrivés, ce qui en fait une fuite de cible.
+Le modèle et ses métadonnées sont enregistrés
+dans `models/model.joblib` (dossier ignoré par Git). Les métriques JSON et les
+graphiques sont écrits dans `reports/` et suivis par Git.
+
+## Prédire une réservation
+
+Après démarrage de l'API, envoyer le contrat de réservation en snake_case :
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict `
+  -ContentType "application/json" -Body '{
+    "lead_time_days": 240,
+    "check_in_date": "2017-06-15",
+    "check_out_date": "2017-06-18",
+    "adults": 2,
+    "children": 0,
+    "babies": 0,
+    "meal_plan": "BB",
+    "deposit_type": "NON_REFUND",
+    "market_segment": "ONLINE_TA",
+    "distribution_channel": "TA_TO",
+    "customer_type": "TRANSIENT",
+    "room_type_code": "A",
+    "nightly_rate": 125.5,
+    "special_requests": 0,
+    "parking_spaces": 0,
+    "booking_changes": 0,
+    "is_repeated_guest": false,
+    "previous_cancellations": 0,
+    "previous_bookings_not_canceled": 0,
+    "country": "FRA",
+    "hotel": "City Hotel",
+    "has_company": false
+  }'
+```
+
+La réponse contient `cancellationProbability`, jusqu'à cinq facteurs explicatifs
+SHAP dans `topFactors`, et `modelVersion`. Les facteurs positifs augmentent le
+risque estimé d'annulation.
 
 ## Tests
 

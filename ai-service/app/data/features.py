@@ -56,6 +56,9 @@ EXCLUDED = [
     "days_in_waiting_list",
     "reservation_status",
     "reservation_status_date",
+    # Fuite de cible : 0 annulation parmi 7 290 réservations avec parking > 0 ;
+    # ce champ n'est rempli que pour les clients effectivement arrivés.
+    "required_car_parking_spaces",
 ]
 
 EXPLANATORY_FEATURES = [
@@ -80,7 +83,6 @@ EXPLANATORY_FEATURES = [
     "has_company",
     "customer_type",
     "adr",
-    "required_car_parking_spaces",
     "total_of_special_requests",
 ]
 NUMERIC_FEATURES = [
@@ -96,7 +98,6 @@ NUMERIC_FEATURES = [
     "booking_changes",
     "has_company",
     "adr",
-    "required_car_parking_spaces",
     "total_of_special_requests",
     "total_nights",
     "total_guests",
@@ -112,7 +113,7 @@ CATEGORICAL_FEATURES = [
     "deposit_type",
     "customer_type",
 ]
-ABLATION_CANDIDATES = ["booking_changes", "required_car_parking_spaces"]
+ABLATION_CANDIDATES = ["booking_changes"]
 
 
 def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -139,7 +140,17 @@ class CountryGrouper(BaseEstimator, TransformerMixin):
         values = self._as_series(X)
         self.frequent_countries_ = set(values.value_counts(dropna=False).loc[lambda s: s >= self.min_count].index)
         self.n_features_in_ = 1
+        if isinstance(X, pd.DataFrame):
+            self.feature_names_in_ = np.asarray(X.columns, dtype=object)
         return self
+
+    def get_feature_names_out(self, input_features: Any = None) -> np.ndarray:
+        """Conserve le nom de la colonne pays pour les transformations suivantes."""
+        if input_features is not None:
+            return np.asarray(input_features, dtype=object)
+        if hasattr(self, "feature_names_in_"):
+            return self.feature_names_in_
+        return np.asarray(["x0"], dtype=object)
 
     def transform(self, X: Any) -> np.ndarray:
         """Conserve les pays fréquents et ``inconnu``, regroupe les autres."""
@@ -183,6 +194,14 @@ class AdrWinsorizer(BaseEstimator, TransformerMixin):
             raise RuntimeError("AdrWinsorizer doit être ajusté avant transform.")
         values = np.asarray(X, dtype=float)
         return np.clip(values, None, self.upper_bound_)
+
+    def get_feature_names_out(self, input_features: Any = None) -> np.ndarray:
+        """Conserve les noms des colonnes dont les tarifs sont écrêtés."""
+        if input_features is not None:
+            return np.asarray(input_features, dtype=object)
+        if hasattr(self, "feature_names_in_"):
+            return self.feature_names_in_
+        return np.asarray(["x0"], dtype=object)
 
 
 def build_preprocessor() -> ColumnTransformer:

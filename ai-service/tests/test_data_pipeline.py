@@ -56,6 +56,7 @@ def test_derived_features_and_feature_matrix_exclusions(sample_frame: pd.DataFra
     assert featured.loc[0, "has_company"] == 1
     matrix_columns = set(NUMERIC_FEATURES + CATEGORICAL_FEATURES)
     assert not matrix_columns.intersection(EXCLUDED)
+    assert "required_car_parking_spaces" not in matrix_columns
 
 
 def test_preprocessor_fits_feature_matrix(sample_frame: pd.DataFrame) -> None:

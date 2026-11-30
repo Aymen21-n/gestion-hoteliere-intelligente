@@ -1,0 +1,427 @@
+{
+  "protocolVersion": "v3",
+  "cvScores": {
+    "baseline": {
+      "foldAuc": [
+        0.6917971743875393,
+        0.8123051941497031,
+        0.795247764308981,
+        0.7995558262030248
+      ],
+      "meanAuc": 0.7747264897623121
+    },
+    "candidates": {
+      "LightGBM": {
+        "meanAuc": 0.7868044746661538,
+        "foldAuc": [
+          0.6750328771973454,
+          0.8460606920252699,
+          0.8284308961360608,
+          0.7976934333059391
+        ],
+        "bestParams": {
+          "classifier__subsample": 1.0,
+          "classifier__reg_lambda": 0.5,
+          "classifier__num_leaves": 47,
+          "classifier__n_estimators": 400,
+          "classifier__min_child_samples": 40,
+          "classifier__max_depth": 5,
+          "classifier__learning_rate": 0.02,
+          "classifier__colsample_bytree": 1.0
+        }
+      },
+      "XGBoost": {
+        "meanAuc": 0.7862647441782917,
+        "foldAuc": [
+          0.6705543689088493,
+          0.8502542322576659,
+          0.8183333891886456,
+          0.8059169863580056
+        ],
+        "bestParams": {
+          "classifier__colsample_bytree": 0.6519327409932608,
+          "classifier__learning_rate": 0.09339152856093508,
+          "classifier__max_depth": 3,
+          "classifier__min_child_weight": 8,
+          "classifier__n_estimators": 312,
+          "classifier__reg_lambda": 6.426316553984043,
+          "classifier__subsample": 0.862085991173354
+        }
+      }
+    }
+  },
+  "ablation": {
+    "results": [
+      {
+        "featuresRemoved": [],
+        "meanAuc": 0.7868044746661538,
+        "foldAuc": [
+          0.6750328771973454,
+          0.8460606920252699,
+          0.8284308961360608,
+          0.7976934333059391
+        ],
+        "featureCount": 22,
+        "withinTolerance": true
+      },
+      {
+        "featuresRemoved": [
+          "booking_changes"
+        ],
+        "meanAuc": 0.7852617359129531,
+        "foldAuc": [
+          0.6725031595127149,
+          0.8468502256956757,
+          0.8218132408632208,
+          0.7998803175802007
+        ],
+        "featureCount": 21,
+        "withinTolerance": true
+      }
+    ],
+    "tolerance": 0.002,
+    "eligibleForRemoval": [
+      "booking_changes"
+    ],
+    "selectedFeaturesRemoved": [],
+    "selectedFeatures": [
+      "hotel",
+      "lead_time",
+      "arrival_date_month",
+      "stays_in_weekend_nights",
+      "stays_in_week_nights",
+      "adults",
+      "children",
+      "babies",
+      "meal",
+      "country",
+      "market_segment",
+      "distribution_channel",
+      "is_repeated_guest",
+      "previous_cancellations",
+      "previous_bookings_not_canceled",
+      "reserved_room_type",
+      "booking_changes",
+      "deposit_type",
+      "has_company",
+      "customer_type",
+      "adr",
+      "total_of_special_requests"
+    ]
+  },
+  "calibration": {
+    "method": "isotonic",
+    "comparison": {
+      "isotonic": {
+        "brier": 0.160186688024176,
+        "fitRows": 31403,
+        "validationRows": 10564
+      },
+      "sigmoid": {
+        "brier": 0.16404661898958162,
+        "fitRows": 31403,
+        "validationRows": 10564
+      }
+    },
+    "baselineComparison": {
+      "isotonic": {
+        "brier": 0.1577778759753677,
+        "fitRows": 31403,
+        "validationRows": 10564
+      },
+      "sigmoid": {
+        "brier": 0.16123863189278986,
+        "fitRows": 31403,
+        "validationRows": 10564
+      }
+    },
+    "threshold": 0.3283582089552239,
+    "oofRows": 41967,
+    "oofPeriod": "2016-01 à 2016-12",
+    "crossCheckPeriod": "2016-10 à 2016-12",
+    "refitRows": 41967
+  },
+  "sensitivity": [
+    {
+      "label": "Modèle principal",
+      "featuresRemoved": [],
+      "featureCount": 22,
+      "final": {
+        "cvMeanAuc": 0.7868044746661538,
+        "cvFoldAuc": [
+          0.6750328771973454,
+          0.8460606920252699,
+          0.8284308961360608,
+          0.7976934333059391
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.8058523506400764,
+          "aucPr": 0.6325423577210265,
+          "brier": 0.16711092157026097
+        }
+      },
+      "baseline": {
+        "cvMeanAuc": 0.7747264897623121,
+        "cvFoldAuc": [
+          0.6917971743875393,
+          0.8123051941497031,
+          0.795247764308981,
+          0.7995558262030248
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.8028692347621628,
+          "aucPr": 0.6467825548908249,
+          "brier": 0.16491012855843362
+        }
+      }
+    },
+    {
+      "label": "Sans booking_changes",
+      "featuresRemoved": [
+        "booking_changes"
+      ],
+      "featureCount": 21,
+      "final": {
+        "cvMeanAuc": 0.7852617359129531,
+        "cvFoldAuc": [
+          0.6725031595127149,
+          0.8468502256956757,
+          0.8218132408632208,
+          0.7998803175802007
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.7993921999340335,
+          "aucPr": 0.6195551401219076,
+          "brier": 0.1687598829039377
+        }
+      },
+      "baseline": {
+        "cvMeanAuc": 0.7715042473115602,
+        "cvFoldAuc": [
+          0.687746710699631,
+          0.8088970030851431,
+          0.791629095755062,
+          0.7977441797064047
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.7974455069884694,
+          "aucPr": 0.6347933378094562,
+          "brier": 0.16674784665950215
+        }
+      }
+    },
+    {
+      "label": "Sans booking_changes ni demandes",
+      "featuresRemoved": [
+        "booking_changes",
+        "total_of_special_requests"
+      ],
+      "featureCount": 20,
+      "final": {
+        "cvMeanAuc": 0.7373012956669953,
+        "cvFoldAuc": [
+          0.6580424175558613,
+          0.7961186107175378,
+          0.7282632973427986,
+          0.7667808570517836
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.7876958749693251,
+          "aucPr": 0.6026781581667311,
+          "brier": 0.17378137870317364
+        }
+      },
+      "baseline": {
+        "cvMeanAuc": 0.7385468418786435,
+        "cvFoldAuc": [
+          0.6777602180994591,
+          0.7687840379086598,
+          0.7314731378660247,
+          0.7761699736404303
+        ],
+        "calibrationMethod": "isotonic",
+        "test": {
+          "aucRoc": 0.7738600068446385,
+          "aucPr": 0.5776624147984822,
+          "brier": 0.17727769184054287
+        }
+      }
+    }
+  ],
+  "leakageAnalysis": {
+    "required_car_parking_spaces": {
+      "0": {
+        "rows": 79348,
+        "cancellationRate": 0.3022886525180219
+      },
+      ">0": {
+        "rows": 7290,
+        "cancellationRate": 0.0
+      }
+    },
+    "total_of_special_requests": {
+      "0": {
+        "rows": 43432,
+        "cancellationRate": 0.3349603978633266
+      },
+      "1": {
+        "rows": 28804,
+        "cancellationRate": 0.22538536314400778
+      },
+      "2": {
+        "rows": 11739,
+        "cancellationRate": 0.21415793508816763
+      },
+      "3+": {
+        "rows": 2663,
+        "cancellationRate": 0.16222305670296658
+      }
+    },
+    "booking_changes": {
+      "0": {
+        "rows": 70955,
+        "cancellationRate": 0.30353040659572966
+      },
+      "1": {
+        "rows": 10782,
+        "cancellationRate": 0.1395844926729735
+      },
+      "2": {
+        "rows": 3460,
+        "cancellationRate": 0.20289017341040463
+      },
+      "3+": {
+        "rows": 1441,
+        "cancellationRate": 0.16793893129770993
+      }
+    }
+  },
+  "test": {
+    "baseline": {
+      "aucRoc": 0.8028692347621628,
+      "aucPr": 0.6467825548908249,
+      "brier": 0.16491012855843362,
+      "thresholds": {
+        "0.5": {
+          "precision": 0.6353635023250539,
+          "recall": 0.5545436547218373,
+          "f1": 0.5922088905333263
+        },
+        "chosen": {
+          "threshold": 0.3283582089552239,
+          "precision": 0.5280711134875017,
+          "recall": 0.7821223520095031,
+          "f1": 0.6304660070220236
+        }
+      }
+    },
+    "final": {
+      "aucRoc": 0.8058523506400764,
+      "aucPr": 0.6325423577210265,
+      "brier": 0.16711092157026097,
+      "thresholds": {
+        "0.5": {
+          "precision": 0.5898927467733139,
+          "recall": 0.6424470401900614,
+          "f1": 0.615049279757392
+        },
+        "chosen": {
+          "threshold": 0.3283582089552239,
+          "precision": 0.5427356586912655,
+          "recall": 0.745495941397743,
+          "f1": 0.6281591458837268
+        }
+      }
+    },
+    "observedCancellationRate": 0.3204034381046021,
+    "meanPredictedProbability": 0.3689805666575779,
+    "quarterly": {
+      "2017-Q1": {
+        "rows": 9720,
+        "observedCancellationRate": 0.26358024691358023,
+        "meanPredictedProbability": 0.32963307381446005
+      },
+      "2017-Q2": {
+        "rows": 12920,
+        "observedCancellationRate": 0.3355263157894737,
+        "meanPredictedProbability": 0.3779378153799954
+      },
+      "2017-Q3": {
+        "rows": 8889,
+        "observedCancellationRate": 0.3605579930250872,
+        "meanPredictedProbability": 0.39898731397915194
+      }
+    }
+  },
+  "drift": {
+    "trainingCancellationRate": 0.2519370701700267,
+    "oofCancellationRate": 0.2664474468034408,
+    "testCancellationRate": 0.3204034381046021,
+    "byYear": {
+      "2015": {
+        "dataset": "train",
+        "rows": 13142,
+        "cancellationRate": 0.2056003652412114
+      },
+      "2016": {
+        "dataset": "train",
+        "rows": 41967,
+        "cancellationRate": 0.2664474468034408
+      },
+      "2017": {
+        "dataset": "test",
+        "rows": 31529,
+        "cancellationRate": 0.3204034381046021
+      }
+    }
+  },
+  "testPeriod": "2017-01 à 2017-08",
+  "datasetCoverage": {
+    "2015": "juillet-décembre",
+    "2017": "janvier-août"
+  },
+  "targets": {
+    "aucRocAtLeast0_85": false,
+    "betterThanBaseline": true
+  },
+  "datasetSizes": {
+    "train": 55109,
+    "test": 31529,
+    "fit": 55109,
+    "calibration": 41967,
+    "inputFeatures": 22,
+    "keptFeatures": 22
+  },
+  "fitRows": {
+    "baseline": {
+      "count": 55109,
+      "periodRange": [
+        "2015-07",
+        "2016-12"
+      ]
+    },
+    "final": {
+      "count": 55109,
+      "periodRange": [
+        "2015-07",
+        "2016-12"
+      ]
+    }
+  },
+  "chosenModel": "LightGBM",
+  "chosenHyperparameters": {
+    "classifier__subsample": 1.0,
+    "classifier__reg_lambda": 0.5,
+    "classifier__num_leaves": 47,
+    "classifier__n_estimators": 400,
+    "classifier__min_child_samples": 40,
+    "classifier__max_depth": 5,
+    "classifier__learning_rate": 0.02,
+    "classifier__colsample_bytree": 1.0
+  }
+}
