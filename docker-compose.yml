@@ -1,21 +1,77 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: hotel-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 20s
+
+  ai-service:
+    build:
+      context: ./ai-service
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      AI_SERVICE_URL: ${AI_SERVICE_URL}
+      AI_CONNECT_TIMEOUT_MS: ${AI_CONNECT_TIMEOUT_MS}
+      AI_READ_TIMEOUT_MS: ${AI_READ_TIMEOUT_MS}
+      AI_HOTEL_NAME: ${AI_HOTEL_NAME}
+      AI_DEFAULT_CANCELLATION_PROBABILITY: ${AI_DEFAULT_CANCELLATION_PROBABILITY}
+      AI_RISK_THRESHOLD: ${AI_RISK_THRESHOLD}
+      AI_REVENUE_PER_ROOM: ${AI_REVENUE_PER_ROOM}
+      AI_RELOCATION_COST: ${AI_RELOCATION_COST}
+      AI_N_SIMULATIONS: ${AI_N_SIMULATIONS}
+      AI_SEED: ${AI_SEED}
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+      SEED_MANAGER_USERNAME: ${SEED_MANAGER_USERNAME}
+      SEED_MANAGER_PASSWORD: ${SEED_MANAGER_PASSWORD}
+      SEED_RECEPTIONIST_USERNAME: ${SEED_RECEPTIONIST_USERNAME}
+      SEED_RECEPTIONIST_PASSWORD: ${SEED_RECEPTIONIST_PASSWORD}
+    ports:
+      - "8080:8080"
+
+  # frontend:
+  #   build: ./frontend
+  #   ports:
+  #     - "5173:5173"
 
 volumes:
   mysql_data:

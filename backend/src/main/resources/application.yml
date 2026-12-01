@@ -2,9 +2,9 @@ spring:
   application:
     name: hotel-backend
   datasource:
-    url: jdbc:mysql://localhost:3307/hotel_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: hotel
-    password: hotel
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3307/hotel_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:hotel}
+    password: ${SPRING_DATASOURCE_PASSWORD:hotel}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -18,7 +18,7 @@ server:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:dev-only-secret-key-change-before-production-123456}
+    secret: ${JWT_SECRET}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
@@ -34,6 +34,12 @@ app:
     relocation-cost: ${AI_RELOCATION_COST:100.00}
     n-simulations: ${AI_N_SIMULATIONS:10000}
     seed: ${AI_SEED:42}
-  seed-admin:
-    username: ${SEED_ADMIN_USERNAME:admin}
-    password: ${SEED_ADMIN_PASSWORD:Admin12345}
+  seed:
+    demo:
+      enabled: ${DEMO_SEED_ENABLED:false}
+      admin-username: ${SEED_ADMIN_USERNAME:demo-admin}
+      admin-password: ${SEED_ADMIN_PASSWORD:}
+      manager-username: ${SEED_MANAGER_USERNAME:demo-manager}
+      manager-password: ${SEED_MANAGER_PASSWORD:}
+      receptionist-username: ${SEED_RECEPTIONIST_USERNAME:demo-receptionist}
+      receptionist-password: ${SEED_RECEPTIONIST_PASSWORD:}

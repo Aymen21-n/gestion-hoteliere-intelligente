@@ -1,0 +1,16 @@
+target/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+*.iml
+*.log
+src/test/
+data/
+reports/
+*.xlsx
+*.csv
+*.pkl
+HELP.md

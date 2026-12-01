@@ -6,19 +6,21 @@ import ma.emsi.hotel.domain.User;
 import ma.emsi.hotel.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@Profile("test")
 public class SeedAdminRunner implements CommandLineRunner {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.seed-admin.username:admin}")
+    @Value("${app.seed-admin.username}")
     private String username;
 
-    @Value("${app.seed-admin.password:Admin12345}")
+    @Value("${app.seed-admin.password}")
     private String password;
 
     @Override

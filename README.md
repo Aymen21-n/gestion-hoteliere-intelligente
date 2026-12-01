@@ -93,7 +93,81 @@ Principes de conception :
 
 ## Installation et lancement
 
-À venir : les quatre composants seront conteneurisés et lancés avec Docker Compose.
+### Lancement avec Docker
+
+Prérequis : Docker Desktop (ou Docker Engine) avec Docker Compose v2. Le modèle
+entraîné `ai-service/models/model.joblib` doit être présent localement ; il est
+embarqué dans l'image IA, alors que les données brutes et les rapports ne le sont
+pas. Le dépôt ne versionne pas cet artefact. Les commandes de vérification
+ci-dessous utilisent également `curl` et `jq`.
+
+```sh
+cp .env.example .env
+```
+
+Remplacez les valeurs d'exemple dans `.env`, notamment `JWT_SECRET` (secret
+aléatoire d'au moins 32 caractères). Pour créer le jeu de démonstration, activez
+`DEMO_SEED_ENABLED=true` et définissez `SEED_ADMIN_PASSWORD`,
+`SEED_MANAGER_PASSWORD` et `SEED_RECEPTIONIST_PASSWORD` avec des mots de passe
+choisis par vous. Le seed est désactivé par défaut et n'écrase pas les données
+existantes.
+
+Depuis la racine du dépôt, construisez et démarrez les services :
+
+```sh
+docker compose up --build
+```
+
+Les migrations Flyway s'exécutent au démarrage du backend. Le backend est
+accessible sur `http://localhost:8080`, sa documentation Swagger UI sur
+`http://localhost:8080/swagger-ui/index.html`, la documentation FastAPI sur
+`http://localhost:8000/docs` et le healthcheck IA sur
+`http://localhost:8000/health`. MySQL est publié sur le port hôte `3307`.
+
+#### Vérification de bout en bout
+
+Activez le seed de démonstration comme décrit ci-dessus et démarrez la pile.
+Dans un second terminal Bash, fournissez le mot de passe réceptionniste sans
+l'écrire dans une commande ou dans le dépôt, puis obtenez un jeton :
+
+```sh
+read -rsp "Mot de passe réceptionniste : " RECEPTIONIST_PASSWORD
+echo
+TOKEN=$(curl -fsS http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d "{\"username\":\"demo-receptionist\",\"password\":\"$RECEPTIONIST_PASSWORD\"}" \
+  | jq -r '.accessToken')
+```
+
+Sur un volume de démonstration neuf, le premier client et le premier type de
+chambre créés par le seed ont les identifiants `1`. Créez une réservation future
+et vérifiez son résultat de prédiction :
+
+```sh
+RESERVATION=$(curl -fsS http://localhost:8080/api/reservations \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"clientId":1,"roomTypeId":1,"checkInDate":"2027-01-15","checkOutDate":"2027-01-17","adults":2,"children":0,"babies":0,"mealPlan":"BB","depositType":"NO_DEPOSIT","marketSegment":"DIRECT","distributionChannel":"DIRECT","customerType":"TRANSIENT","nightlyRate":100.00,"specialRequests":0,"parkingSpaces":0}')
+echo "$RESERVATION" | jq '{id, prediction}'
+```
+
+Avec le modèle présent, `prediction.status` doit être `COMPUTED` et
+`cancellationProbability` doit contenir un score. Arrêtez ensuite uniquement le
+service IA et créez une autre réservation :
+
+```sh
+docker compose stop ai-service
+curl -fsS http://localhost:8080/api/reservations \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"clientId":2,"roomTypeId":1,"checkInDate":"2027-01-18","checkOutDate":"2027-01-20","adults":2,"children":0,"babies":0,"mealPlan":"BB","depositType":"NO_DEPOSIT","marketSegment":"DIRECT","distributionChannel":"DIRECT","customerType":"TRANSIENT","nightlyRate":100.00,"specialRequests":0,"parkingSpaces":0}' \
+  | jq '{id, prediction}'
+```
+
+Cette seconde réservation doit être créée avec `prediction.status` égal à
+`NOT_COMPUTED`, démontrant le repli si l'IA est indisponible.
+
+Arrêtez les conteneurs en conservant les données avec `docker compose down`.
+Pour tout supprimer, y compris les données MySQL persistées, utilisez
+`docker compose down -v`.
 
 ## Avancement
 
