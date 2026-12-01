@@ -12,3 +12,4 @@ ai-service/data/*
 !ai-service/data/.gitkeep
 ai-service/models/*
 !ai-service/models/.gitkeep
+!ai-service/models/model.joblib

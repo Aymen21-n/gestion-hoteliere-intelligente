@@ -39,9 +39,10 @@ l'effet de variables potentiellement indisponibles au moment de la réservation.
 Le modèle utilise 22 variables explicatives, et les analyses de sensibilité ne servent pas à sélectionner le modèle.
 La variable `required_car_parking_spaces` est exclue car aucun des 7 290 séjours avec une place de parking demandée n'a été annulé.
 Ce champ n'est renseigné que pour les clients effectivement arrivés, ce qui en fait une fuite de cible.
-Le modèle et ses métadonnées sont enregistrés
-dans `models/model.joblib` (dossier ignoré par Git). Les métriques JSON et les
-graphiques sont écrits dans `reports/` et suivis par Git.
+Le modèle entraîné et ses métadonnées sont versionnés dans le dépôt dans
+`models/model.joblib`. Pour le réentraîner, depuis le dossier `ai-service`, lancer
+`python -m scripts.train_model`. Les métriques JSON et les graphiques sont écrits
+dans `reports/` et suivis par Git.
 
 ## Prédire une réservation
 
