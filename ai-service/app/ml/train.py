@@ -295,24 +295,88 @@ def _classification_metrics(
     }
 
 
-def _test_metrics(
+def _evaluation_metrics(
     y_true: pd.Series,
     probabilities: np.ndarray,
     threshold: float,
 ) -> dict[str, Any]:
-    """Calcule toutes les métriques demandées pour une seule évaluation test."""
+    """Calcule les métriques ROC, PR, calibration et seuil d'un ensemble."""
+    threshold_metrics = _classification_metrics(y_true, probabilities, threshold)
     return {
         "aucRoc": float(roc_auc_score(y_true, probabilities)),
         "aucPr": float(average_precision_score(y_true, probabilities)),
         "brier": float(brier_score_loss(y_true, probabilities)),
+        **threshold_metrics,
         "thresholds": {
             "0.5": _classification_metrics(y_true, probabilities, 0.5),
             "chosen": {
                 "threshold": threshold,
-                **_classification_metrics(y_true, probabilities, threshold),
+                **threshold_metrics,
             },
         },
     }
+
+
+def _calibration_curve_data(
+    y_true: pd.Series, probabilities: np.ndarray
+) -> dict[str, list[float]]:
+    """Retourne les points observés/prédits d'une courbe de calibration."""
+    observed, predicted = calibration_curve(
+        y_true, probabilities, n_bins=10, strategy="quantile"
+    )
+    return {
+        "predictedProbability": [float(value) for value in predicted],
+        "observedFrequency": [float(value) for value in observed],
+    }
+
+
+def _metrics_markdown(metrics: dict[str, Any]) -> str:
+    """Formate un rapport Markdown lisible à partir des métriques v4."""
+    split_rows = []
+    for name in ("train", "validation", "test"):
+        split = metrics["splitSummary"][name]
+        split_rows.append(
+            f"| {name} | {split['startDate']} – {split['endDate']} | "
+            f"{split['rows']:,} | {split['cancellationRate']:.2%} |"
+        )
+
+    metric_rows = []
+    for split_name in ("validation", "test"):
+        for model_name, label in (
+            ("baseline", "Régression logistique"),
+            ("final", "Modèle final calibré"),
+        ):
+            result = metrics[split_name][model_name]
+            metric_rows.append(
+                f"| {split_name} | {label} | {result['aucRoc']:.4f} | "
+                f"{result['aucPr']:.4f} | {result['recall']:.4f} | "
+                f"{result['precision']:.4f} | {result['f1']:.4f} | "
+                f"{result['brier']:.4f} |"
+            )
+
+    return "\n".join(
+        [
+            "# Rapport d'évaluation — protocole v4",
+            "",
+            "## Résumé du split",
+            "",
+            "| Ensemble | Bornes d'arrivée | Effectif | Taux d'annulation |",
+            "|---|---|---:|---:|",
+            *split_rows,
+            "",
+            "## Métriques",
+            "",
+            "| Ensemble | Modèle | AUC-ROC | AUC-PR | Rappel | Précision | F1 | Brier |",
+            "|---|---|---:|---:|---:|---:|---:|---:|",
+            *metric_rows,
+            "",
+            "Les courbes de calibration (baseline et modèle final, validation et test) "
+            "sont incluses dans le JSON v4 et dans `calibration_curve_v4.png`.",
+            "Le test est évalué une seule fois après l'entraînement sur le train et "
+            "l'ajustement de la calibration sur la validation.",
+            "",
+        ]
+    )
 
 
 def _json_safe(value: Any) -> Any:
@@ -358,10 +422,12 @@ def _leakage_table(cleaned: pd.DataFrame) -> dict[str, dict[str, dict[str, float
 
 
 def _plot_evaluation(
+    y_validation: pd.Series,
     y_test: pd.Series,
-    baseline_probabilities: np.ndarray,
-    raw_probabilities: np.ndarray,
-    final_probabilities: np.ndarray,
+    validation_baseline_probabilities: np.ndarray,
+    validation_final_probabilities: np.ndarray,
+    test_baseline_probabilities: np.ndarray,
+    test_final_probabilities: np.ndarray,
     yearly_rates: dict[str, dict[str, float]],
     pipeline: Pipeline,
     X_train: pd.DataFrame,
@@ -371,45 +437,53 @@ def _plot_evaluation(
     """Génère les graphiques de comparaison, de calibration, de SHAP et de dérive."""
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    baseline_fpr, baseline_tpr, _ = roc_curve(y_test, baseline_probabilities)
-    final_fpr, final_tpr, _ = roc_curve(y_test, final_probabilities)
+    baseline_fpr, baseline_tpr, _ = roc_curve(y_test, test_baseline_probabilities)
+    final_fpr, final_tpr, _ = roc_curve(y_test, test_final_probabilities)
     fig, axis = plt.subplots(figsize=(7, 6))
     axis.plot(baseline_fpr, baseline_tpr, label="Régression logistique")
     axis.plot(final_fpr, final_tpr, label="Modèle final calibré")
     axis.plot([0, 1], [0, 1], linestyle="--", color="grey")
-    axis.set(title="Courbes ROC — test 2017", xlabel="Taux de faux positifs", ylabel="Taux de vrais positifs")
+    axis.set(title="Courbes ROC — test", xlabel="Taux de faux positifs", ylabel="Taux de vrais positifs")
     axis.legend()
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "roc_curve.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "roc_curve_v4.png", dpi=150)
     plt.close(fig)
 
-    precision, recall, _ = precision_recall_curve(y_test, final_probabilities)
+    baseline_precision, baseline_recall, _ = precision_recall_curve(
+        y_test, test_baseline_probabilities
+    )
+    final_precision, final_recall, _ = precision_recall_curve(
+        y_test, test_final_probabilities
+    )
     fig, axis = plt.subplots(figsize=(7, 6))
-    axis.plot(recall, precision, label="Modèle final calibré")
+    axis.plot(baseline_recall, baseline_precision, label="Régression logistique")
+    axis.plot(final_recall, final_precision, label="Modèle final calibré")
     axis.set(title="Courbe précision-rappel — test", xlabel="Rappel", ylabel="Précision")
     axis.legend()
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "precision_recall_curve.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "precision_recall_curve_v4.png", dpi=150)
     plt.close(fig)
 
     fig, axis = plt.subplots(figsize=(7, 6))
-    for probabilities, label in (
-        (raw_probabilities, "Avant calibration"),
-        (final_probabilities, "Après calibration"),
+    for target, probabilities, label in (
+        (y_validation, validation_baseline_probabilities, "Baseline — validation"),
+        (y_validation, validation_final_probabilities, "Modèle final — validation"),
+        (y_test, test_baseline_probabilities, "Baseline — test"),
+        (y_test, test_final_probabilities, "Modèle final — test"),
     ):
         observed, predicted = calibration_curve(
-            y_test, probabilities, n_bins=10, strategy="quantile"
+            target, probabilities, n_bins=10, strategy="quantile"
         )
         axis.plot(predicted, observed, marker="o", label=label)
     axis.plot([0, 1], [0, 1], linestyle="--", color="grey")
     axis.set(
-        title="Calibration des probabilités — test",
+        title="Calibration des probabilités — validation et test",
         xlabel="Probabilité moyenne prédite",
         ylabel="Fréquence observée",
     )
     axis.legend()
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "calibration_curve.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "calibration_curve_v4.png", dpi=150)
     plt.close(fig)
 
     global_importance = global_shap_importance(
@@ -423,7 +497,7 @@ def _plot_evaluation(
     axis.barh(list(labels)[::-1], list(values)[::-1], color="#4472C4")
     axis.set(title="Importance globale SHAP (variables sources)", xlabel="Moyenne de |SHAP|")
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "shap_summary.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "shap_summary_v4.png", dpi=150)
     plt.close(fig)
 
     years = sorted(yearly_rates, key=int)
@@ -443,7 +517,7 @@ def _plot_evaluation(
     for year, rate in zip(years, rates):
         axis.text(year, rate, f" {rate:.1%}", va="bottom", ha="center")
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "cancellation_rate_by_year.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "cancellation_rate_by_year_v4.png", dpi=150)
     plt.close(fig)
 
     fig, axis = plt.subplots(figsize=(10, 5))
@@ -451,9 +525,9 @@ def _plot_evaluation(
     positions = np.arange(len(labels))
     width = 0.36
     baseline_aucs = [
-        result["baseline"]["test"]["aucRoc"] for result in sensitivity_results
+        result["baseline"]["cvMeanAuc"] for result in sensitivity_results
     ]
-    final_aucs = [result["final"]["test"]["aucRoc"] for result in sensitivity_results]
+    final_aucs = [result["final"]["cvMeanAuc"] for result in sensitivity_results]
     baseline_bars = axis.bar(
         positions - width / 2, baseline_aucs, width, label="Baseline",
         color="#A5A5A5",
@@ -464,8 +538,8 @@ def _plot_evaluation(
     )
     axis.axhline(0.85, linestyle="--", color="grey", label="Cible AUC = 0,85")
     axis.set(
-        title="Sensibilité des modèles — AUC-ROC test",
-        ylabel="AUC-ROC",
+        title="Sensibilité des modèles — AUC-ROC CV train",
+        ylabel="AUC-ROC moyenne CV",
         ylim=(0, 1),
     )
     axis.set_xticks(positions, labels, rotation=15, ha="right")
@@ -481,7 +555,7 @@ def _plot_evaluation(
                 fontsize=8,
             )
     fig.tight_layout()
-    fig.savefig(REPORTS_DIR / "sensitivity_test_auc.png", dpi=150)
+    fig.savefig(REPORTS_DIR / "sensitivity_cv_auc_v4.png", dpi=150)
     plt.close(fig)
 
 
@@ -620,8 +694,10 @@ def train_and_evaluate() -> dict[str, Any]:
         baseline_validation_raw = baseline_pipeline.predict_proba(
             X_validation[variant_features]
         )[:, 1]
-        baseline_calibrator, _, _ = _fit_validation_calibration(
-            y_validation, baseline_validation_raw
+        baseline_calibrator, baseline_threshold, calibrated_baseline_validation = (
+            _fit_validation_calibration(
+                y_validation, baseline_validation_raw
+            )
         )
         model_specs.append(
             {
@@ -638,6 +714,8 @@ def train_and_evaluate() -> dict[str, Any]:
                 "baselineFoldAuc": baseline_fold_aucs,
                 "baselineCvMeanAuc": float(np.mean(baseline_fold_aucs)),
                 "baselineCalibrator": baseline_calibrator,
+                "baselineThreshold": baseline_threshold,
+                "calibratedBaselineValidation": calibrated_baseline_validation,
                 "baselinePipeline": baseline_pipeline,
             }
         )
@@ -651,60 +729,64 @@ def train_and_evaluate() -> dict[str, Any]:
     threshold = main_model["threshold"]
     kept_features = main_model["features"]
 
-    # Le test n'est utilisé qu'après le choix, l'entraînement et la calibration.
-    test_predictions = []
-    baseline_test_predictions = []
-    for model in model_specs:
-        raw_probabilities = model["pipeline"].predict_proba(X_test[model["features"]])[:, 1]
-        test_predictions.append(
-            model["calibrator"].predict_proba(raw_probabilities)[:, 1]
-        )
-        baseline_raw_probabilities = model["baselinePipeline"].predict_proba(
-            X_test[model["features"]]
-        )[:, 1]
-        baseline_test_predictions.append(
-            model["baselineCalibrator"].predict_proba(baseline_raw_probabilities)[:, 1]
-        )
+    validation_metrics = {
+        "baseline": _evaluation_metrics(
+            y_validation,
+            main_model["calibratedBaselineValidation"],
+            main_model["baselineThreshold"],
+        ),
+        "final": _evaluation_metrics(
+            y_validation,
+            main_model["calibratedValidation"],
+            threshold,
+        ),
+    }
+    validation_curves = {
+        "baseline": _calibration_curve_data(
+            y_validation, main_model["calibratedBaselineValidation"]
+        ),
+        "final": _calibration_curve_data(
+            y_validation, main_model["calibratedValidation"]
+        ),
+    }
+
+    # Seul le modèle retenu et sa baseline sont évalués sur le test, une fois.
     raw_test_probabilities = final_pipeline.predict_proba(X_test[kept_features])[:, 1]
-    final_test_probabilities = test_predictions[0]
-    baseline_test_probabilities = baseline_test_predictions[0]
-    baseline_metrics = _test_metrics(y_test, baseline_test_probabilities, threshold)
-    final_metrics = _test_metrics(y_test, final_test_probabilities, threshold)
-    sensitivity_results = []
-    for model, probabilities, baseline_probabilities in zip(
-        model_specs, test_predictions, baseline_test_predictions
-    ):
-        test_metrics = _test_metrics(y_test, probabilities, threshold)
-        baseline_variant_metrics = _test_metrics(
-            y_test, baseline_probabilities, threshold
-        )
-        sensitivity_results.append(
-            {
-                "label": model["label"],
-                "featuresRemoved": model["featuresRemoved"],
-                "featureCount": len(model["features"]),
-                "final": {
-                    "cvMeanAuc": model["cvMeanAuc"],
-                    "cvFoldAuc": model["foldAuc"],
-                    "calibrationMethod": model["calibrator"].method,
-                    "test": {
-                        "aucRoc": test_metrics["aucRoc"],
-                        "aucPr": test_metrics["aucPr"],
-                        "brier": test_metrics["brier"],
-                    },
-                },
-                "baseline": {
-                    "cvMeanAuc": model["baselineCvMeanAuc"],
-                    "cvFoldAuc": model["baselineFoldAuc"],
-                    "calibrationMethod": model["baselineCalibrator"].method,
-                    "test": {
-                        "aucRoc": baseline_variant_metrics["aucRoc"],
-                        "aucPr": baseline_variant_metrics["aucPr"],
-                        "brier": baseline_variant_metrics["brier"],
-                    },
-                },
-            }
-        )
+    final_test_probabilities = final_calibrator.predict_proba(
+        raw_test_probabilities
+    )[:, 1]
+    baseline_raw_test_probabilities = baseline_final.predict_proba(
+        X_test[kept_features]
+    )[:, 1]
+    baseline_test_probabilities = baseline_calibrator.predict_proba(
+        baseline_raw_test_probabilities
+    )[:, 1]
+    test_metrics = {
+        "baseline": _evaluation_metrics(
+            y_test, baseline_test_probabilities, main_model["baselineThreshold"]
+        ),
+        "final": _evaluation_metrics(y_test, final_test_probabilities, threshold),
+    }
+    test_curves = {
+        "baseline": _calibration_curve_data(y_test, baseline_test_probabilities),
+        "final": _calibration_curve_data(y_test, final_test_probabilities),
+    }
+    sensitivity_results = [
+        {
+            "label": model["label"],
+            "featuresRemoved": model["featuresRemoved"],
+            "featureCount": len(model["features"]),
+            "final": {
+                "cvMeanAuc": model["cvMeanAuc"],
+                "cvFoldAuc": model["foldAuc"],
+            },
+            "baseline": {
+                "cvMeanAuc": model["baselineCvMeanAuc"],
+                "cvFoldAuc": model["baselineFoldAuc"],
+            },
+        }
+        for model in model_specs
+    ]
     test_observed_rate = float(y_test.mean())
     mean_predicted_rate = float(np.mean(final_test_probabilities))
 
@@ -733,15 +815,23 @@ def train_and_evaluate() -> dict[str, Any]:
         }
 
     test_results = {
-        "baseline": baseline_metrics,
-        "final": final_metrics,
+        **test_metrics,
         "observedCancellationRate": test_observed_rate,
         "meanPredictedProbability": mean_predicted_rate,
         "quarterly": quarter_metrics,
     }
+    validation_results = {
+        **validation_metrics,
+        "observedCancellationRate": float(y_validation.mean()),
+        "meanPredictedProbability": float(
+            np.mean(main_model["calibratedValidation"])
+        ),
+    }
     targets = {
-        "aucRocAtLeast0_85": final_metrics["aucRoc"] >= 0.85,
-        "betterThanBaseline": final_metrics["aucRoc"] > baseline_metrics["aucRoc"],
+        "aucRocAtLeast0_85": test_metrics["final"]["aucRoc"] >= 0.85,
+        "betterThanBaseline": (
+            test_metrics["final"]["aucRoc"] > test_metrics["baseline"]["aucRoc"]
+        ),
     }
     drift = {
         "trainingCancellationRate": float(y_train.mean()),
@@ -756,9 +846,11 @@ def train_and_evaluate() -> dict[str, Any]:
     leakage_analysis = _leakage_table(cleaned)
 
     _plot_evaluation(
+        y_validation,
         y_test,
+        main_model["calibratedBaselineValidation"],
+        main_model["calibratedValidation"],
         baseline_test_probabilities,
-        raw_test_probabilities,
         final_test_probabilities,
         yearly_rates,
         final_pipeline,
@@ -793,7 +885,30 @@ def train_and_evaluate() -> dict[str, Any]:
         },
         "sensitivity": sensitivity_results,
         "leakageAnalysis": leakage_analysis,
+        "splitSummary": {
+            "train": {
+                "startDate": split_summary.train.arrival_date_start.date().isoformat(),
+                "endDate": split_summary.train.arrival_date_end.date().isoformat(),
+                "rows": split_summary.train.rows,
+                "cancellationRate": split_summary.train.cancellation_rate,
+            },
+            "validation": {
+                "startDate": split_summary.validation.arrival_date_start.date().isoformat(),
+                "endDate": split_summary.validation.arrival_date_end.date().isoformat(),
+                "rows": split_summary.validation.rows,
+                "cancellationRate": split_summary.validation.cancellation_rate,
+            },
+            "test": {
+                "startDate": split_summary.test.arrival_date_start.date().isoformat(),
+                "endDate": split_summary.test.arrival_date_end.date().isoformat(),
+                "rows": split_summary.test.rows,
+                "cancellationRate": split_summary.test.cancellation_rate,
+            },
+        },
+        "validation": validation_results,
+        "validationCalibrationCurves": validation_curves,
         "test": test_results,
+        "testCalibrationCurves": test_curves,
         "drift": drift,
         "testPeriod": [
             split_summary.test.arrival_date_start.date().isoformat(),
@@ -834,9 +949,11 @@ def train_and_evaluate() -> dict[str, Any]:
         "chosenHyperparameters": chosen_params,
     }
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    (REPORTS_DIR / ".gitkeep").touch(exist_ok=True)
-    with (REPORTS_DIR / "metrics.json").open("w", encoding="utf-8") as file:
+    with (REPORTS_DIR / "metrics_v4.json").open("w", encoding="utf-8") as file:
         json.dump(_json_safe(all_metrics), file, ensure_ascii=False, indent=2)
+    (REPORTS_DIR / "metrics_v4.md").write_text(
+        _metrics_markdown(all_metrics), encoding="utf-8"
+    )
 
     try:
         lightgbm_version = version("lightgbm")
@@ -853,10 +970,10 @@ def train_and_evaluate() -> dict[str, Any]:
         "version": model_version,
         "trained_at": trained_at,
         "metrics": {
-            "aucRoc": final_metrics["aucRoc"],
-            "aucPr": final_metrics["aucPr"],
-            "f1": final_metrics["thresholds"]["chosen"]["f1"],
-            "brier": final_metrics["brier"],
+            "aucRoc": test_metrics["final"]["aucRoc"],
+            "aucPr": test_metrics["final"]["aucPr"],
+            "f1": test_metrics["final"]["f1"],
+            "brier": test_metrics["final"]["brier"],
         },
         "versions": {
             "sklearn": sklearn.__version__,
@@ -941,31 +1058,31 @@ def train_and_evaluate() -> dict[str, Any]:
                 for value, group in groups.items()
             )
         )
-    print("  Métriques test — baseline : " + json.dumps(baseline_metrics, ensure_ascii=False))
-    print("  Métriques test — modèle final : " + json.dumps(final_metrics, ensure_ascii=False))
+    print(
+        "  Métriques validation : "
+        + json.dumps(validation_metrics, ensure_ascii=False)
+    )
+    print("  Métriques test : " + json.dumps(test_metrics, ensure_ascii=False))
     print(
         f"  Test : probabilité moyenne={mean_predicted_rate:.1%}, "
         f"taux observé={test_observed_rate:.1%}"
     )
     print("  Résultats par trimestre : " + json.dumps(quarter_metrics, ensure_ascii=False))
     print(
-        f"  AUC finale vs baseline : {final_metrics['aucRoc']:.4f} vs "
-        f"{baseline_metrics['aucRoc']:.4f}"
+        f"  AUC test finale vs baseline : {test_metrics['final']['aucRoc']:.4f} vs "
+        f"{test_metrics['baseline']['aucRoc']:.4f}"
     )
     print(f"  cible AUC >= 0.85 : {'atteinte' if targets['aucRocAtLeast0_85'] else 'non'}")
     print(f"  meilleure que la baseline : {'oui' if targets['betterThanBaseline'] else 'non'}")
-    print("  Sensibilité (CV AUC / test ROC / test PR / Brier) :")
+    print("  Sensibilité (AUC CV train) :")
     for row in sensitivity_results:
         print(
             f"    {row['label']} ({row['featureCount']} variables) — "
-            f"final={row['final']['cvMeanAuc']:.4f} / "
-            f"{row['final']['test']['aucRoc']:.4f} / "
-            f"{row['final']['test']['aucPr']:.4f} / "
-            f"{row['final']['test']['brier']:.4f} ; "
-            f"baseline={row['baseline']['cvMeanAuc']:.4f} / "
-            f"{row['baseline']['test']['aucRoc']:.4f} / "
-            f"{row['baseline']['test']['aucPr']:.4f} / "
-            f"{row['baseline']['test']['brier']:.4f}"
+            f"final={row['final']['cvMeanAuc']:.4f} ; "
+            f"baseline={row['baseline']['cvMeanAuc']:.4f}"
         )
-    print(f"  Artefacts : {MODELS_DIR / 'model.joblib'} et {REPORTS_DIR}")
+    print(
+        f"  Rapports : {REPORTS_DIR / 'metrics_v4.json'}, "
+        f"{REPORTS_DIR / 'metrics_v4.md'}"
+    )
     return all_metrics
