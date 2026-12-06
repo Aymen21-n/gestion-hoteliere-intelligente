@@ -43,3 +43,11 @@ app:
       manager-password: ${SEED_MANAGER_PASSWORD:}
       receptionist-username: ${SEED_RECEPTIONIST_USERNAME:demo-receptionist}
       receptionist-password: ${SEED_RECEPTIONIST_PASSWORD:}
+
+hotel:
+  payment:
+    webhook-secret: ${HOTEL_PAYMENT_WEBHOOK_SECRET:change-this-webhook-secret}
+    deposit-percent: ${HOTEL_PAYMENT_DEPOSIT_PERCENT:30}
+  billing:
+    vat-rate: ${HOTEL_BILLING_VAT_RATE:0.10}
+    tourist-tax-per-person-night: ${HOTEL_BILLING_TOURIST_TAX_PER_PERSON_NIGHT:15}

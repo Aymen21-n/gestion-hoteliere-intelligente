@@ -7,6 +7,9 @@ import ma.emsi.hotel.dto.AiBusinessDtos;
 import ma.emsi.hotel.mapper.Mapper;
 import ma.emsi.hotel.repository.ReservationRepository;
 import ma.emsi.hotel.repository.RoomRepository;
+import ma.emsi.hotel.repository.PaymentRepository;
+import ma.emsi.hotel.repository.RefundRepository;
+import ma.emsi.hotel.domain.PaymentState;
 import ma.emsi.hotel.domain.RoomStatus;
 import ma.emsi.hotel.domain.Reservation;
 import ma.emsi.hotel.exception.BadRequestException;
@@ -26,6 +29,9 @@ import java.util.*;
 public class KpiService {
     private final ReservationRepository reservations;
     private final RoomRepository rooms;
+    private final PaymentRepository payments;
+    private final InvoiceService invoiceService;
+    private final RefundRepository refunds;
 
     private static final List<ReservationStatus> OCCUPIED =
             List.of(ReservationStatus.CONFIRMED, ReservationStatus.CHECKED_IN, ReservationStatus.CHECKED_OUT);
@@ -37,6 +43,25 @@ public class KpiService {
         double revenue = ((Number) row[1]).doubleValue();
         double adr = ((Number) row[2]).doubleValue();
         double lead = ((Number) row[3]).doubleValue();
+        BigDecimal collected = payments.sumCapturedAmountByCreatedAtRange(
+                List.of(PaymentState.SUCCEEDED, PaymentState.PARTIALLY_REFUNDED, PaymentState.REFUNDED),
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay())
+                .subtract(refunds.sumSuccessfulRefundsByCreatedAtRange(from.atStartOfDay(),
+                        to.plusDays(1).atStartOfDay())).max(BigDecimal.ZERO);
+        BigDecimal outstanding = reservations.search(null, null, from, to, null,
+                        PageRequest.of(0, 10000, Sort.by("id")))
+                .stream()
+                .filter(reservation -> reservation.getStatus() != ReservationStatus.CANCELED
+                        && reservation.getStatus() != ReservationStatus.NO_SHOW)
+                .map(reservation -> {
+                    BigDecimal paid = payments.findAllByReservationIdOrderByCreatedAtDesc(reservation.getId()).stream()
+                            .filter(payment -> payment.getStatus() == PaymentState.SUCCEEDED
+                                    || payment.getStatus() == PaymentState.PARTIALLY_REFUNDED)
+                            .map(payment -> payment.getAmount().subtract(
+                                    refunds.sumSuccessfulRefundsForPayment(payment.getId())).max(BigDecimal.ZERO))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    return invoiceService.calculate(reservation).total().subtract(paid).max(BigDecimal.ZERO);
+                }).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long canceled = reservations.kpiByStatus(from, to.plusDays(1)).stream()
                 .filter(r -> r[0] == ReservationStatus.CANCELED).mapToLong(r -> ((Number) r[1]).longValue()).sum();
@@ -60,7 +85,8 @@ public class KpiService {
         reservations.kpiByRoomType(from, to.plusDays(1)).forEach(r -> byRoomType.put(r[0].toString(), ((Number) r[1]).longValue()));
 
         return new AiBusinessDtos.KpiSummary(from, to, total, occupancy, adr, revpar,
-                cancellationRate, revenue, lead, byStatus, byChannel, bySegment, byRoomType);
+                cancellationRate, revenue, collected.doubleValue(), outstanding.doubleValue(), lead,
+                byStatus, byChannel, bySegment, byRoomType);
     }
 
     public AiBusinessDtos.KpiDistribution distribution(LocalDate from, LocalDate to) {
@@ -150,4 +176,3 @@ public class KpiService {
         };
     }
 }
-

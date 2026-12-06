@@ -30,6 +30,8 @@ tags:
   - name: Overbooking
   - name: Analytics
   - name: Settings
+  - name: Payments
+  - name: Invoices
 paths:
   /api/auth/login:
     post:
@@ -597,7 +599,7 @@ paths:
       - { $ref: '#/components/parameters/Id' }
     post:
       tags: [Reservations]
-      summary: Check the guest in (CONFIRMED to CHECKED_IN, a room must be assigned)
+      summary: Check the guest in (CONFIRMED to CHECKED_IN; room assigned and balance paid)
       operationId: checkInReservation
       x-min-role: RECEPTIONIST
       responses:
@@ -830,6 +832,200 @@ paths:
                 properties:
                   recomputed: { type: integer }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/payments/webhook:
+    post:
+      tags: [Payments]
+      summary: Receive a signed payment event
+      operationId: paymentWebhook
+      security: []
+      parameters:
+        - name: X-Payment-Signature
+          in: header
+          required: true
+          schema: { type: string }
+          description: Hexadecimal HMAC-SHA256 of the exact request body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentWebhookEvent' }
+      responses:
+        '200': { description: Event accepted or previously processed }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { description: Invalid webhook signature }
+  /api/payments/reservations/{reservationId}:
+    get:
+      tags: [Payments]
+      summary: List payments for a reservation (staff)
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Payments
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Payments]
+      summary: Record a payment (staff)
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 100 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentCreateRequest' }
+      responses:
+        '200': { description: Payment recorded, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/payments/{paymentId}/confirm:
+    post:
+      tags: [Payments]
+      summary: Confirm a simulated card payment (staff)
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentConfirmRequest' }
+      responses:
+        '200': { description: Payment status, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/payments/{paymentId}/refund:
+    post:
+      tags: [Payments]
+      summary: Refund the remaining amount of a payment
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 255 }
+      responses:
+        '200': { description: Refund result, content: { application/json: { schema: { $ref: '#/components/schemas/Refund' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/payments/{paymentId}/refunds:
+    get:
+      tags: [Payments]
+      summary: List refunds and pending refund attempts
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Refunds, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Refund' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/me/reservations/{reservationId}/payments:
+    post:
+      tags: [Payments]
+      summary: Create a card payment for the authenticated client's reservation
+      x-min-role: CLIENT
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 100 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientPaymentCreateRequest' }
+      responses:
+        '201': { description: Payment intent, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/me/payments:
+    get:
+      tags: [Payments]
+      summary: List payments belonging to the authenticated client
+      x-min-role: CLIENT
+      responses:
+        '200': { description: Payments, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Payment' } } } } }
+  /api/me/payments/{paymentId}/confirm:
+    post:
+      tags: [Payments]
+      summary: Confirm one of the authenticated client's card payments
+      x-min-role: CLIENT
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentConfirmRequest' }
+      responses:
+        '200': { description: Payment status, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/invoices/reservations/{reservationId}:
+    get:
+      tags: [Invoices]
+      summary: List reservation invoices (staff)
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Invoices, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Invoice' } } } } }
+    post:
+      tags: [Invoices]
+      summary: Issue the immutable invoice for a reservation
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Invoice, content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/invoices/{invoiceId}/pdf:
+    get:
+      tags: [Invoices]
+      summary: Download an invoice or credit note PDF (staff)
+      x-min-role: RECEPTIONIST
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: PDF document, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/me/invoices:
+    get:
+      tags: [Invoices]
+      summary: List invoices belonging to the authenticated client
+      x-min-role: CLIENT
+      responses:
+        '200': { description: Invoices, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Invoice' } } } } }
+  /api/me/invoices/{invoiceId}:
+    get:
+      tags: [Invoices]
+      summary: Get an invoice belonging to the authenticated client
+      x-min-role: CLIENT
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Invoice, content: { application/json: { schema: { $ref: '#/components/schemas/Invoice' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/me/invoices/{invoiceId}/pdf:
+    get:
+      tags: [Invoices]
+      summary: Download an invoice belonging to the authenticated client
+      x-min-role: CLIENT
+      parameters:
+        - { name: invoiceId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: PDF document, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearerAuth:
@@ -1054,6 +1250,7 @@ components:
             id: { type: integer, format: int64, readOnly: true }
             reference: { type: string, readOnly: true, example: RES-2026-000123 }
             status: { $ref: '#/components/schemas/ReservationStatus' }
+            paymentStatus: { $ref: '#/components/schemas/ReservationPaymentStatus' }
             client: { $ref: '#/components/schemas/Client' }
             roomType: { $ref: '#/components/schemas/RoomType' }
             room: { $ref: '#/components/schemas/Room' }
@@ -1164,6 +1361,8 @@ components:
         revpar: { type: number, format: double, description: Revenue per available room }
         cancellationRate: { type: number, format: double }
         revenue: { type: number, format: double }
+        revenueCollected: { type: number, format: double, description: Paid successfully during this period, MAD }
+        amountOutstanding: { type: number, format: double, description: Remaining amount for reservations arriving during this period, MAD }
         averageLeadTimeDays: { type: number, format: double }
         reservationsByStatus:
           type: object
@@ -1279,6 +1478,7 @@ components:
         id: { type: integer, format: int64 }
         reference: { type: string }
         status: { $ref: '#/components/schemas/ReservationStatus' }
+        paymentStatus: { $ref: '#/components/schemas/ReservationPaymentStatus' }
         roomTypeId: { type: integer, format: int64 }
         roomTypeCode: { type: string }
         roomTypeName: { type: string }
@@ -1293,3 +1493,90 @@ components:
         marketSegment: { $ref: '#/components/schemas/MarketSegment' }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    PaymentState:
+      type: string
+      enum: [PENDING, SUCCEEDED, FAILED, REFUNDED, PARTIALLY_REFUNDED]
+    ReservationPaymentStatus:
+      type: string
+      enum: [UNPAID, PARTIAL, PAID, REFUNDED]
+    PaymentOption:
+      type: string
+      enum: [DEPOSIT, FULL]
+    PaymentCreateRequest:
+      type: object
+      required: [method, paymentOption]
+      properties:
+        method: { type: string, enum: [CARD, CASH, TRANSFER] }
+        paymentOption: { $ref: '#/components/schemas/PaymentOption' }
+      description: Amount is always calculated by the server; clients cannot choose it.
+    ClientPaymentCreateRequest:
+      type: object
+      required: [paymentOption]
+      properties:
+        paymentOption: { $ref: '#/components/schemas/PaymentOption' }
+      description: Client card payment; the amount and method are determined by the server.
+    PaymentConfirmRequest:
+      type: object
+      required: [testCardNumber]
+      properties:
+        testCardNumber: { type: string, writeOnly: true, description: Test card data is never persisted or logged. }
+    Payment:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        reservationId: { type: integer, format: int64 }
+        amount: { type: number, format: decimal, description: MAD }
+        currency: { type: string, enum: [MAD] }
+        method: { type: string, enum: [CARD, CASH, TRANSFER] }
+        paymentOption: { $ref: '#/components/schemas/PaymentOption' }
+        status: { $ref: '#/components/schemas/PaymentState' }
+        totalTtc: { type: number, format: decimal }
+        alreadyPaid: { type: number, format: decimal }
+        remaining: { type: number, format: decimal }
+        selectedOptionAmount: { type: number, format: decimal }
+        createdAt: { type: string, format: date-time }
+    Refund:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        paymentId: { type: integer, format: int64 }
+        amount: { type: number, format: decimal }
+        reason: { type: string }
+        status: { type: string, enum: [PENDING, SUCCEEDED, FAILED] }
+        gatewayReference: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Invoice:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: string, example: INV-2026-000001 }
+        reservationId: { type: integer, format: int64 }
+        customerId: { type: integer, format: int64 }
+        hotelName: { type: string }
+        customerName: { type: string }
+        customerEmail: { type: string, format: email, nullable: true }
+        issueDate: { type: string, format: date }
+        subtotal: { type: number, format: decimal }
+        vatAmount: { type: number, format: decimal }
+        touristTaxAmount: { type: number, format: decimal }
+        total: { type: number, format: decimal, description: TTC in MAD }
+        status: { type: string, enum: [ISSUED, PAID, CREDITED] }
+        type: { type: string, enum: [INVOICE, CREDIT_NOTE] }
+        relatedInvoiceId: { type: integer, format: int64, nullable: true }
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              description: { type: string }
+              quantity: { type: number, format: decimal }
+              unitPrice: { type: number, format: decimal }
+              total: { type: number, format: decimal }
+    PaymentWebhookEvent:
+      type: object
+      required: [event_id, type, payment_id, status]
+      properties:
+        event_id: { type: string }
+        type: { type: string }
+        payment_id: { type: integer, format: int64 }
+        status: { type: string, enum: [SUCCEEDED, FAILED] }

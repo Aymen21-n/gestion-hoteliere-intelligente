@@ -32,6 +32,7 @@ class ReservationServiceTest {
     @Mock RoomService rooms;
     @Mock AiProperties aiProperties;
     @Mock AiClient aiClient;
+    @Mock PaymentService payments;
     @InjectMocks ReservationService service;
 
     private Client client;
@@ -133,7 +134,7 @@ class ReservationServiceTest {
         reservation.setBookingChanges(2);
         reservation.setPredictionStatus(PredictionStatus.COMPUTED);
         reservation.setCancellationProbability(new BigDecimal("0.4"));
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         LocalDate date = LocalDate.now().plusDays(2);
 
@@ -147,16 +148,29 @@ class ReservationServiceTest {
     @Test
     void updateOnlyAllowsConfirmedReservation() {
         Reservation reservation = reservation(ReservationStatus.CANCELED, room);
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation));
         LocalDate date = LocalDate.now().plusDays(2);
         assertThrows(ConflictException.class,
                 () -> service.update(5L, request(date, date.plusDays(1), 1, 0, null)));
     }
 
     @Test
+    void updateRejectsReservationsWithPaymentsOrInvoices() {
+        Reservation reservation = reservation(ReservationStatus.CONFIRMED, room);
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation));
+        doThrow(new ConflictException("Une réservation avec des paiements ou une facture ne peut pas être modifiée"))
+                .when(payments).assertReservationHasNoFinancialHistory(5L);
+
+        LocalDate date = LocalDate.now().plusDays(2);
+        assertThrows(ConflictException.class,
+                () -> service.update(5L, request(date, date.plusDays(2), 1, 0, null)));
+        verify(repo, never()).save(any());
+    }
+
+    @Test
     void cancelOnlyAllowsConfirmedAndIncrementsClientCancellations() {
         Reservation reservation = reservation(ReservationStatus.CONFIRMED, room);
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         var result = service.cancel(5L, " changed plans ");
@@ -169,14 +183,14 @@ class ReservationServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReservationStatus.class, names = {"CHECKED_IN", "CHECKED_OUT", "CANCELED", "NO_SHOW"})
     void cancelRejectsEveryNonConfirmedStatus(ReservationStatus status) {
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation(status, room)));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation(status, room)));
         assertThrows(ConflictException.class, () -> service.cancel(5L, null));
     }
 
     @Test
     void checkInRequiresConfirmedReservationAndAssignedRoom() {
         Reservation reservation = reservation(ReservationStatus.CONFIRMED, room);
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation));
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         assertEquals(ReservationStatus.CHECKED_IN, service.checkIn(5L).status());
 
@@ -189,7 +203,7 @@ class ReservationServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReservationStatus.class, names = {"CHECKED_IN", "CHECKED_OUT", "CANCELED", "NO_SHOW"})
     void checkInRejectsEveryNonConfirmedStatus(ReservationStatus status) {
-        when(repo.findById(5L)).thenReturn(Optional.of(reservation(status, room)));
+        when(repo.findByIdForUpdate(5L)).thenReturn(Optional.of(reservation(status, room)));
         assertThrows(ConflictException.class, () -> service.checkIn(5L));
     }
 
@@ -257,6 +271,7 @@ class ReservationServiceTest {
         reservation.setRoomType(type);
         reservation.setRoom(assignedRoom);
         reservation.setStatus(status);
+        reservation.setPaymentStatus(PaymentStatus.PAID);
         reservation.setCheckInDate(LocalDate.now().plusDays(2));
         reservation.setCheckOutDate(LocalDate.now().plusDays(3));
         reservation.setAdults(1);

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 
 public record ReservationDto(
         Long id, String reference, ReservationStatus status,
+        PaymentStatus paymentStatus,
         ClientDto client, RoomTypeDto roomType, RoomDto room,
         Long clientId, Long roomTypeId, Long roomId,
         LocalDate checkInDate, LocalDate checkOutDate,

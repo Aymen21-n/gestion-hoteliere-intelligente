@@ -21,6 +21,9 @@ import static org.mockito.Mockito.*;
 class KpiServiceTest {
     @Mock ReservationRepository reservations;
     @Mock RoomRepository rooms;
+    @Mock ma.emsi.hotel.repository.PaymentRepository payments;
+    @Mock InvoiceService invoiceService;
+    @Mock ma.emsi.hotel.repository.RefundRepository refunds;
     @InjectMocks KpiService service;
 
     @Test
@@ -42,6 +45,11 @@ class KpiServiceTest {
         when(reservations.kpiBySegment(any(), any())).thenReturn(List.of());
         when(reservations.kpiByRoomType(any(), any())).thenReturn(List.of());
         when(rooms.countByStatus(RoomStatus.AVAILABLE)).thenReturn(10L);
+        when(payments.sumCapturedAmountByCreatedAtRange(anyList(), any(), any()))
+                .thenReturn(java.math.BigDecimal.ZERO);
+        when(refunds.sumSuccessfulRefundsByCreatedAtRange(any(), any())).thenReturn(java.math.BigDecimal.ZERO);
+        when(reservations.search(isNull(), isNull(), eq(from), eq(to), isNull(), any()))
+                .thenReturn(org.springframework.data.domain.Page.empty());
         when(reservations.countOccupiedAt(any(), anyCollection(), isNull())).thenReturn(5L);
 
         var result = service.summary(from, to);

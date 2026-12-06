@@ -29,6 +29,7 @@ public class ReservationService {
     private final ClientService clients;
     private final RoomTypeService types;
     private final RoomService rooms;
+    private final PaymentService payments;
 
     private final AiClient aiClient;
     private final AiProperties aiProperties;
@@ -70,9 +71,11 @@ public class ReservationService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReservationDto update(Long id, ReservationRequest q) {
-        Reservation r = find(id);
+        Reservation r = repo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation", id));
         if (r.getStatus() != ReservationStatus.CONFIRMED)
             throw new ConflictException("Seule une réservation CONFIRMED peut être modifiée");
+        payments.assertReservationHasNoFinancialHistory(id);
         validate(q);
         Client c = clients.find(q.clientId());
         RoomType t = types.find(q.roomTypeId());
@@ -87,20 +90,25 @@ public class ReservationService {
     }
 
     public ReservationDto cancel(Long id, String reason) {
-        Reservation r = find(id);
+        Reservation r = repo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation", id));
         if (r.getStatus() != ReservationStatus.CONFIRMED)
             throw new ConflictException("Seule une réservation CONFIRMED peut être annulée");
         r.setStatus(ReservationStatus.CANCELED);
         r.setCancelReason(reason == null || reason.isBlank() ? null : reason.trim());
         Client c = r.getClient();
         c.setPreviousCancellations(c.getPreviousCancellations() + 1);
+        payments.cancelReservationPayments(r);
         return Mapper.toDto(repo.save(r));
     }
 
     public ReservationDto checkIn(Long id) {
-        Reservation r = find(id);
+        Reservation r = repo.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation", id));
         if (r.getStatus() != ReservationStatus.CONFIRMED)
             throw new ConflictException("Check-in impossible : la réservation n'est pas CONFIRMED");
+        if (r.getPaymentStatus() != PaymentStatus.PAID)
+            throw new ConflictException("Check-in impossible : le solde doit être réglé");
         if (r.getRoom() == null)
             throw new ConflictException("Check-in impossible : aucune chambre assignée");
         r.setStatus(ReservationStatus.CHECKED_IN);

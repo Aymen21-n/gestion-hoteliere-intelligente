@@ -36,6 +36,8 @@ Les annulations de dernière minute laissent des chambres vides, tandis qu'un ov
 
 **Socle de gestion** : clients, réservations, disponibilité des chambres, check-in / check-out, extras et facturation.
 
+**Paiements et facturation** : paiements en MAD (acompte ou solde), factures et avoirs immuables, export PDF. La passerelle est simulée : `4111111111111111` est accepté et `4000000000000002` est refusé. Ces numéros sont réservés aux tests ; aucune donnée de carte n'est enregistrée ni journalisée. Les webhooks utilisent un HMAC-SHA256 configurable par `HOTEL_PAYMENT_WEBHOOK_SECRET`.
+
 **Aide à la décision** (six axes) :
 
 | Axe | Rôle |
@@ -111,6 +113,11 @@ aléatoire d'au moins 32 caractères). Pour créer le jeu de démonstration, act
 `SEED_MANAGER_PASSWORD` et `SEED_RECEPTIONIST_PASSWORD` avec des mots de passe
 choisis par vous. Le seed est désactivé par défaut et n'écrase pas les données
 existantes.
+Configurez également `HOTEL_PAYMENT_WEBHOOK_SECRET` avec un secret aléatoire.
+Les paramètres de facturation par défaut sont `HOTEL_PAYMENT_DEPOSIT_PERCENT=30`,
+`HOTEL_BILLING_VAT_RATE=0.10` et
+`HOTEL_BILLING_TOURIST_TAX_PER_PERSON_NIGHT=15` (MAD). Le prix des nuits est HT ;
+la taxe de séjour est calculée séparément et n'est pas soumise à TVA.
 
 Depuis la racine du dépôt, construisez et démarrez les services :
 

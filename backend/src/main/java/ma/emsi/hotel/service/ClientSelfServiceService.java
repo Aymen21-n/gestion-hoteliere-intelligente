@@ -110,11 +110,8 @@ public class ClientSelfServiceService {
         if (!r.getClient().getId().equals(c.getId())) throw new ResourceNotFoundException("Réservation", id);
         if (r.getStatus() != ReservationStatus.CONFIRMED) throw new ConflictException("Seule une réservation CONFIRMED peut être annulée");
         if (!r.getCheckInDate().isAfter(LocalDate.now())) throw new ConflictException("Impossible d’annuler après le début du séjour");
-        r.setStatus(ReservationStatus.CANCELED);
-        r.setCancelReason(reason==null || reason.isBlank() ? null : reason.trim());
-        c.setPreviousCancellations(c.getPreviousCancellations()+1);
-        clients.save(c);
-        return view(reservations.save(r));
+        reservationService.cancel(id, reason);
+        return view(reservations.findById(id).orElseThrow());
     }
 
     private void validatePeriod(LocalDate in, LocalDate out) {
@@ -124,11 +121,10 @@ public class ClientSelfServiceService {
     }
 
     private ClientDtos.ReservationView view(Reservation r) {
-        return new ClientDtos.ReservationView(r.getId(), r.getReference(), r.getStatus(),
+        return new ClientDtos.ReservationView(r.getId(), r.getReference(), r.getStatus(), r.getPaymentStatus(),
                 r.getRoomType().getId(), r.getRoomType().getCode(), r.getRoomType().getName(),
                 r.getCheckInDate(), r.getCheckOutDate(), r.getAdults(), r.getChildren(), r.getNightlyRate(),
                 r.getTotalNights(), r.getTotalPrice(),
                 r.getDistributionChannel(), r.getMarketSegment(), r.getCreatedAt(), r.getUpdatedAt());
     }
 }
-

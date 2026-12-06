@@ -33,7 +33,8 @@ public final class AiBusinessDtos {
 
     public record KpiSummary(LocalDate from, LocalDate to, long totalReservations,
                              double occupancyRate, double adr, double revpar,
-                             double cancellationRate, double revenue, double averageLeadTimeDays,
+                             double cancellationRate, double revenue, double revenueCollected,
+                             double amountOutstanding, double averageLeadTimeDays,
                              Map<String, Long> reservationsByStatus,
                              Map<String, Long> reservationsByChannel,
                              Map<String, Long> reservationsBySegment,
@@ -45,4 +46,3 @@ public final class AiBusinessDtos {
     public record RiskOverview(Map<String, Integer> summary, Map<String, Double> totals,
                                List<ReservationDto> reservations) {}
 }
-

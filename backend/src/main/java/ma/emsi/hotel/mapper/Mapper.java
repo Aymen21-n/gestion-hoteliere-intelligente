@@ -74,7 +74,7 @@ public final class Mapper {
     public static ReservationDto toDto(Reservation r) {
         Room room = r.getRoom();
         return new ReservationDto(
-                r.getId(), r.getReference(), r.getStatus(),
+                r.getId(), r.getReference(), r.getStatus(), r.getPaymentStatus(),
                 toDto(r.getClient()), toDto(r.getRoomType()), room == null ? null : toDto(room),
                 r.getClient().getId(), r.getRoomType().getId(), room == null ? null : room.getId(),
                 r.getCheckInDate(), r.getCheckOutDate(),

@@ -48,6 +48,17 @@ class ReservationFlowIT extends IntegrationTestBase {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/reservations/" + reservationId + "/check-in")
+                        .header("Authorization", bearer(receptionist))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/payments/reservations/" + reservationId)
+                        .header("Authorization", bearer(receptionist))
+                        .header("Idempotency-Key", "flow-full-payment")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"method\":\"CASH\",\"paymentOption\":\"FULL\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mockMvc.perform(post("/api/reservations/" + reservationId + "/check-in")
                         .header("Authorization", bearer(receptionist)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CHECKED_IN"));
         mockMvc.perform(post("/api/reservations/" + reservationId + "/check-out")

@@ -6,8 +6,15 @@ import ma.emsi.hotel.domain.Role;
 import ma.emsi.hotel.domain.Room;
 import ma.emsi.hotel.domain.RoomStatus;
 import ma.emsi.hotel.domain.RoomType;
+import ma.emsi.hotel.domain.Reservation;
+import ma.emsi.hotel.domain.ReservationStatus;
+import ma.emsi.hotel.domain.PredictionStatus;
+import ma.emsi.hotel.domain.PaymentMethod;
+import ma.emsi.hotel.domain.PaymentOption;
 import ma.emsi.hotel.domain.User;
+import ma.emsi.hotel.dto.PaymentDtos;
 import ma.emsi.hotel.repository.ClientRepository;
+import ma.emsi.hotel.repository.ReservationRepository;
 import ma.emsi.hotel.repository.RoomRepository;
 import ma.emsi.hotel.repository.RoomTypeRepository;
 import ma.emsi.hotel.repository.UserRepository;
@@ -17,6 +24,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import ma.emsi.hotel.service.InvoiceService;
+import ma.emsi.hotel.service.PaymentService;
+
+import java.time.LocalDate;
 
 import java.math.BigDecimal;
 
@@ -28,7 +39,10 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final RoomTypeRepository roomTypes;
     private final RoomRepository rooms;
     private final ClientRepository clients;
+    private final ReservationRepository reservations;
     private final PasswordEncoder passwordEncoder;
+    private final PaymentService payments;
+    private final InvoiceService invoices;
 
     @Value("${app.seed.demo.admin-username}")
     private String adminUsername;
@@ -59,9 +73,18 @@ public class DemoDataSeeder implements CommandLineRunner {
         createRoom("101", 1, standard);
         createRoom("102", 1, standard);
         createRoom("201", 2, family);
-        createClient("Amira", "Demo", "amira@example.invalid", "MAR");
-        createClient("Youssef", "Example", "youssef@example.invalid", "FRA");
+        Client amira = createClient("Amira", "Demo", "amira@example.invalid", "MAR");
+        Client youssef = createClient("Youssef", "Example", "youssef@example.invalid", "FRA");
         createClient("Sara", "Sample", "sara@example.invalid", "ESP");
+        Reservation deposit = sampleReservation("DEMO-PAYMENT-DEPOSIT", amira, standard, 30, 2, 1);
+        if (deposit.getId() != null) payments.createStaff(deposit.getId(), "demo-deposit-payment",
+                new PaymentDtos.CreateRequest(PaymentMethod.CASH, PaymentOption.DEPOSIT));
+        Reservation paid = sampleReservation("DEMO-PAYMENT-FULL", youssef, family, 40, 3, 2);
+        if (paid.getId() != null) {
+            payments.createStaff(paid.getId(), "demo-full-payment",
+                    new PaymentDtos.CreateRequest(PaymentMethod.CASH, PaymentOption.FULL));
+            invoices.issue(paid.getId());
+        }
     }
 
     private void requirePassword(String variableName, String password) {
@@ -112,15 +135,40 @@ public class DemoDataSeeder implements CommandLineRunner {
         rooms.save(room);
     }
 
-    private void createClient(String firstName, String lastName, String email, String country) {
-        if (clients.existsByEmail(email)) {
-            return;
-        }
+    private Client createClient(String firstName, String lastName, String email, String country) {
+        Client existing = clients.findAll().stream().filter(client -> email.equals(client.getEmail()))
+                .findFirst().orElse(null);
+        if (existing != null) return existing;
         Client client = new Client();
         client.setFirstName(firstName);
         client.setLastName(lastName);
         client.setEmail(email);
         client.setCountry(country);
-        clients.save(client);
+        return clients.save(client);
+    }
+
+    private Reservation sampleReservation(String reference, Client client, RoomType roomType,
+                                          int startInDays, int nights, int guests) {
+        if (reservations.existsByReference(reference)) return new Reservation();
+        Reservation reservation = new Reservation();
+        reservation.setReference(reference);
+        reservation.setClient(client);
+        reservation.setRoomType(roomType);
+        reservation.setCheckInDate(LocalDate.now().plusDays(startInDays));
+        reservation.setCheckOutDate(reservation.getCheckInDate().plusDays(nights));
+        reservation.setAdults(guests);
+        reservation.setChildren(0);
+        reservation.setBabies(0);
+        reservation.setNightlyRate(roomType.getBaseRate());
+        reservation.setTotalNights(nights);
+        reservation.setTotalPrice(roomType.getBaseRate().multiply(BigDecimal.valueOf(nights)));
+        reservation.setLeadTimeDays(startInDays);
+        reservation.setBookingChanges(0);
+        reservation.setRepeatedGuest(false);
+        reservation.setSpecialRequests(0);
+        reservation.setParkingSpaces(0);
+        reservation.setStatus(ReservationStatus.CONFIRMED);
+        reservation.setPredictionStatus(PredictionStatus.NOT_COMPUTED);
+        return reservations.save(reservation);
     }
 }

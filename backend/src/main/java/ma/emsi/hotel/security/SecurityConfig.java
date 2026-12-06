@@ -59,10 +59,13 @@ public class SecurityConfig {
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler()))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register-client").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/availability").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/me", "/api/me/**").hasRole("CLIENT")
+                        .requestMatchers("/api/payments/**", "/api/invoices/**")
+                        .hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")
                         .requestMatchers("/api/users", "/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/room-types").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")
@@ -114,7 +117,8 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("*"));
-        configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE,
+                "Idempotency-Key", "X-Payment-Signature"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

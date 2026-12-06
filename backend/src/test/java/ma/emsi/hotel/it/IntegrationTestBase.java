@@ -52,11 +52,24 @@ abstract class IntegrationTestBase {
     @Autowired protected RoomRepository rooms;
     @Autowired protected ClientRepository clients;
     @Autowired protected ReservationRepository reservations;
+    @Autowired protected PaymentRepository payments;
+    @Autowired protected RefundRepository refunds;
+    @Autowired protected PaymentEventRepository paymentEvents;
+    @Autowired protected InvoiceRepository invoices;
+    @Autowired protected InvoiceLineRepository invoiceLines;
+    @Autowired protected InvoiceSequenceRepository invoiceSequences;
     @Autowired protected HotelSettingsRepository settings;
     @Autowired protected PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void resetFixtures() {
+        refunds.deleteAllInBatch();
+        paymentEvents.deleteAllInBatch();
+        payments.deleteAllInBatch();
+        invoiceLines.deleteAllInBatch();
+        invoices.clearRelatedInvoices();
+        invoices.deleteAllInBatch();
+        invoiceSequences.deleteAllInBatch();
         reservations.deleteAll();
         clients.deleteAll();
         rooms.deleteAll();

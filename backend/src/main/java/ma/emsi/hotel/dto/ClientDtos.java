@@ -35,6 +35,7 @@ public class ClientDtos {
                                            BigDecimal nightlyRate) {}
 
     public record ReservationView(Long id, String reference, ReservationStatus status,
+                                  ma.emsi.hotel.domain.PaymentStatus paymentStatus,
                                   Long roomTypeId, String roomTypeCode, String roomTypeName,
                                   LocalDate checkInDate, LocalDate checkOutDate,
                                   int adults, int children, BigDecimal nightlyRate,
@@ -42,4 +43,3 @@ public class ClientDtos {
                                   String distributionChannel, String marketSegment,
                                   java.time.LocalDateTime createdAt, java.time.LocalDateTime updatedAt) {}
 }
-
