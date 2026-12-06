@@ -13,7 +13,6 @@ from app.data.features import (
     add_derived_features,
     build_preprocessor,
 )
-from app.data.split import temporal_split
 
 
 def test_clean_removes_duplicates_before_filters(sample_frame: pd.DataFrame) -> None:
@@ -83,12 +82,3 @@ def test_adr_winsorizer_clips_at_training_quantile() -> None:
     assert transformed[0, 0] == transformer.upper_bound_
     assert transformer.upper_bound_ < 2000
 
-
-def test_temporal_split_has_no_year_overlap(sample_frame: pd.DataFrame) -> None:
-    """Le train porte sur 2015-2016 et le test uniquement sur 2017."""
-    X_train, X_test, y_train, y_test = temporal_split(sample_frame)
-    assert set(sample_frame.loc[X_train.index, "arrival_date_year"]) == {2015, 2016}
-    assert set(sample_frame.loc[X_test.index, "arrival_date_year"]) == {2017}
-    assert len(X_train) == len(y_train)
-    assert len(X_test) == len(y_test)
-    assert not set(X_train.index).intersection(X_test.index)

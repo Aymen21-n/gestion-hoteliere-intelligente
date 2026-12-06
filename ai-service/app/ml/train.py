@@ -38,7 +38,6 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 from xgboost import XGBClassifier
 
 from app.config import settings
-from app.data.cleaning import clean
 from app.data.features import (
     ABLATION_CANDIDATES,
     CATEGORICAL_FEATURES,
@@ -46,11 +45,12 @@ from app.data.features import (
     NUMERIC_FEATURES,
     AdrWinsorizer,
     CountryGrouper,
+    add_derived_features,
 )
 from app.data.loader import load_raw
-from app.data.split import temporal_split
+from app.data.split_v4 import split_v4
 from app.ml.explain import global_shap_importance
-from app.ml.validation import period_index, temporal_folds
+from app.ml.validation import arrival_dates, temporal_folds
 
 SEED = 42
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -236,48 +236,19 @@ def _cv_fold_aucs(
     return [float(score) for score in scores]
 
 
-def _oof_probabilities(
-    classifier: Any,
-    X: pd.DataFrame,
-    y: pd.Series,
-    folds: list[tuple[np.ndarray, np.ndarray]],
-    features: list[str],
-    scale_numeric: bool = False,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Produit des prédictions hors échantillon sur les blocs de validation."""
-    probabilities = np.full(len(y), np.nan, dtype=float)
-    validation_indices = []
-    for fit_indices, valid_indices in folds:
-        pipeline = build_pipeline(clone(classifier), features, scale_numeric=scale_numeric)
-        pipeline.fit(X.iloc[fit_indices][features], y.iloc[fit_indices])
-        probabilities[valid_indices] = pipeline.predict_proba(
-            X.iloc[valid_indices][features]
-        )[:, 1]
-        validation_indices.extend(valid_indices.tolist())
-    indices = np.asarray(validation_indices, dtype=int)
-    if not np.isfinite(probabilities[indices]).all():
-        raise ValueError("Les prédictions OOF contiennent des valeurs manquantes.")
-    return probabilities, indices
-
-
 class ProbabilityCalibrator:
-    """Calibre des probabilités brutes avec une régression isotone ou sigmoïde."""
+    """Calibre des probabilités brutes par régression isotone."""
 
     def __init__(self, method: str) -> None:
-        if method not in {"isotonic", "sigmoid"}:
+        if method != "isotonic":
             raise ValueError(f"Méthode de calibration inconnue : {method}")
         self.method = method
 
     def fit(self, probabilities: np.ndarray, y_true: pd.Series) -> "ProbabilityCalibrator":
         scores = np.asarray(probabilities, dtype=float).reshape(-1)
-        if self.method == "isotonic":
-            self.estimator_ = IsotonicRegression(out_of_bounds="clip").fit(
-                scores, np.asarray(y_true)
-            )
-        else:
-            self.estimator_ = LogisticRegression(
-                max_iter=1000, random_state=SEED
-            ).fit(scores.reshape(-1, 1), y_true)
+        self.estimator_ = IsotonicRegression(out_of_bounds="clip").fit(
+            scores, np.asarray(y_true)
+        )
         self.n_training_rows_ = len(scores)
         return self
 
@@ -285,47 +256,19 @@ class ProbabilityCalibrator:
         scores = np.asarray(probabilities, dtype=float).reshape(-1)
         if not hasattr(self, "estimator_"):
             raise RuntimeError("Le calibrateur doit être ajusté avant predict_proba.")
-        if self.method == "isotonic":
-            calibrated = self.estimator_.predict(scores)
-        else:
-            calibrated = self.estimator_.predict_proba(scores.reshape(-1, 1))[:, 1]
+        calibrated = self.estimator_.predict(scores)
         return np.column_stack((1 - calibrated, calibrated))
 
 
-def _fit_oof_calibration(
+def _fit_validation_calibration(
     y_true: pd.Series,
-    oof_probabilities: np.ndarray,
-    validation_indices: np.ndarray,
-    folds: list[tuple[np.ndarray, np.ndarray]],
-) -> tuple[ProbabilityCalibrator, dict[str, Any], float, np.ndarray]:
-    """Choisit la calibration sur trois blocs, puis l'ajuste sur tous les OOF."""
-    calibration_indices = np.asarray(validation_indices, dtype=int)
-    early_indices = np.concatenate([valid for _, valid in folds[:-1]])
-    last_indices = np.asarray(folds[-1][1], dtype=int)
-    comparison: dict[str, Any] = {}
-    for method in ("isotonic", "sigmoid"):
-        candidate = ProbabilityCalibrator(method).fit(
-            oof_probabilities[early_indices], y_true.iloc[early_indices]
-        )
-        last_probabilities = candidate.predict_proba(
-            oof_probabilities[last_indices]
-        )[:, 1]
-        comparison[method] = {
-            "brier": float(brier_score_loss(y_true.iloc[last_indices], last_probabilities)),
-            "fitRows": int(len(early_indices)),
-            "validationRows": int(len(last_indices)),
-        }
-    method = min(comparison, key=lambda name: comparison[name]["brier"])
-    calibrator = ProbabilityCalibrator(method).fit(
-        oof_probabilities[calibration_indices], y_true.iloc[calibration_indices]
-    )
-    calibrated_oof = calibrator.predict_proba(
-        oof_probabilities[calibration_indices]
-    )[:, 1]
-    threshold = _select_threshold(
-        y_true.iloc[calibration_indices], calibrated_oof
-    )
-    return calibrator, comparison, threshold, calibrated_oof
+    raw_probabilities: np.ndarray,
+) -> tuple[ProbabilityCalibrator, float, np.ndarray]:
+    """Ajuste le calibrateur isotone et le seuil F1 sur la validation."""
+    calibrator = ProbabilityCalibrator("isotonic").fit(raw_probabilities, y_true)
+    calibrated_probabilities = calibrator.predict_proba(raw_probabilities)[:, 1]
+    threshold = _select_threshold(y_true, calibrated_probabilities)
+    return calibrator, threshold, calibrated_probabilities
 
 
 def _select_threshold(y_true: pd.Series, probabilities: np.ndarray) -> float:
@@ -414,12 +357,6 @@ def _leakage_table(cleaned: pd.DataFrame) -> dict[str, dict[str, dict[str, float
     return table
 
 
-def _period_label(period: int) -> str:
-    """Formate un indice annuel-mensuel (1 à 12) en AAAA-MM."""
-    year, month = divmod(period - 1, 12)
-    return f"{year:04d}-{month + 1:02d}"
-
-
 def _plot_evaluation(
     y_test: pd.Series,
     baseline_probabilities: np.ndarray,
@@ -449,7 +386,7 @@ def _plot_evaluation(
     precision, recall, _ = precision_recall_curve(y_test, final_probabilities)
     fig, axis = plt.subplots(figsize=(7, 6))
     axis.plot(recall, precision, label="Modèle final calibré")
-    axis.set(title="Courbe précision-rappel — test 2017", xlabel="Rappel", ylabel="Précision")
+    axis.set(title="Courbe précision-rappel — test", xlabel="Rappel", ylabel="Précision")
     axis.legend()
     fig.tight_layout()
     fig.savefig(REPORTS_DIR / "precision_recall_curve.png", dpi=150)
@@ -466,7 +403,7 @@ def _plot_evaluation(
         axis.plot(predicted, observed, marker="o", label=label)
     axis.plot([0, 1], [0, 1], linestyle="--", color="grey")
     axis.set(
-        title="Calibration des probabilités — test 2017",
+        title="Calibration des probabilités — test",
         xlabel="Probabilité moyenne prédite",
         ylabel="Fréquence observée",
     )
@@ -551,15 +488,19 @@ def _plot_evaluation(
 def train_and_evaluate() -> dict[str, Any]:
     """Exécute le pipeline complet et écrit les rapports et artefacts."""
     raw = load_raw(settings.data_path)
-    cleaned, _ = clean(
-        raw, include_cancellation_rates=False, print_report=False
+    train_frame, validation_frame, test_frame, split_summary = split_v4(raw)
+    cleaned = pd.concat(
+        [train_frame, validation_frame, test_frame], ignore_index=True
     )
-    X_train_all, X_test_all, y_train, y_test = temporal_split(cleaned)
     features = list(EXPLANATORY_FEATURES)
-    X_train = X_train_all[features].copy()
-    timing_train = cleaned.loc[X_train.index, ["arrival_date_year", "arrival_date_month"]]
-    folds = temporal_folds(timing_train)
-    fold_labels = ("2016-01..03", "2016-04..06", "2016-07..09", "2016-10..12")
+    X_train = add_derived_features(train_frame)[features].copy()
+    y_train = train_frame["is_canceled"].copy()
+    X_validation = add_derived_features(validation_frame)[features].copy()
+    y_validation = validation_frame["is_canceled"].copy()
+    X_test = add_derived_features(test_frame)[features].copy()
+    y_test = test_frame["is_canceled"].copy()
+    folds = temporal_folds(train_frame)
+    fold_labels = tuple(f"Fold {index}" for index in range(1, len(folds) + 1))
 
     baseline = build_pipeline(_baseline_classifier(), features, scale_numeric=True)
     baseline_scores = cross_val_score(
@@ -656,14 +597,14 @@ def train_and_evaluate() -> dict[str, Any]:
         fold_aucs = _cv_fold_aucs(
             chosen_classifier, X_train, y_train, folds, variant_features
         )
-        oof_raw, oof_indices = _oof_probabilities(
-            chosen_classifier, X_train, y_train, folds, variant_features
-        )
-        calibrator, comparison, variant_threshold, calibrated_oof = _fit_oof_calibration(
-            y_train, oof_raw, oof_indices, folds
-        )
         final_pipeline = build_pipeline(clone(chosen_classifier), variant_features)
         final_pipeline.fit(X_train[variant_features], y_train)
+        validation_raw = final_pipeline.predict_proba(
+            X_validation[variant_features]
+        )[:, 1]
+        calibrator, variant_threshold, calibrated_validation = (
+            _fit_validation_calibration(y_validation, validation_raw)
+        )
         baseline_fold_aucs = _cv_fold_aucs(
             _baseline_classifier(),
             X_train,
@@ -672,21 +613,16 @@ def train_and_evaluate() -> dict[str, Any]:
             variant_features,
             scale_numeric=True,
         )
-        baseline_oof_raw, baseline_oof_indices = _oof_probabilities(
-            _baseline_classifier(),
-            X_train,
-            y_train,
-            folds,
-            variant_features,
-            scale_numeric=True,
-        )
-        baseline_calibrator, baseline_comparison, _, _ = _fit_oof_calibration(
-            y_train, baseline_oof_raw, baseline_oof_indices, folds
-        )
         baseline_pipeline = build_pipeline(
             _baseline_classifier(), variant_features, scale_numeric=True
         )
         baseline_pipeline.fit(X_train[variant_features], y_train)
+        baseline_validation_raw = baseline_pipeline.predict_proba(
+            X_validation[variant_features]
+        )[:, 1]
+        baseline_calibrator, _, _ = _fit_validation_calibration(
+            y_validation, baseline_validation_raw
+        )
         model_specs.append(
             {
                 "label": label,
@@ -694,35 +630,28 @@ def train_and_evaluate() -> dict[str, Any]:
                 "features": variant_features,
                 "foldAuc": fold_aucs,
                 "cvMeanAuc": float(np.mean(fold_aucs)),
-                "oofRaw": oof_raw,
-                "oofIndices": oof_indices,
+                "validationRaw": validation_raw,
                 "calibrator": calibrator,
-                "calibrationComparison": comparison,
                 "threshold": variant_threshold,
-                "calibratedOof": calibrated_oof,
+                "calibratedValidation": calibrated_validation,
                 "pipeline": final_pipeline,
                 "baselineFoldAuc": baseline_fold_aucs,
                 "baselineCvMeanAuc": float(np.mean(baseline_fold_aucs)),
                 "baselineCalibrator": baseline_calibrator,
-                "baselineCalibrationComparison": baseline_comparison,
                 "baselinePipeline": baseline_pipeline,
             }
         )
 
     main_model = model_specs[0]
     baseline_calibrator = main_model["baselineCalibrator"]
-    baseline_calibration_comparison = main_model["baselineCalibrationComparison"]
     baseline_final = main_model["baselinePipeline"]
     calibration_method = main_model["calibrator"].method
     final_pipeline = main_model["pipeline"]
     final_calibrator = main_model["calibrator"]
     threshold = main_model["threshold"]
     kept_features = main_model["features"]
-    oof_y = y_train.iloc[main_model["oofIndices"]]
 
-    # Le test n'est consulté qu'ici, après validation, sélection et ajustement final.
-    X_test = X_test_all[features].copy()
-    timing_test = cleaned.loc[X_test.index, ["arrival_date_year", "arrival_date_month"]]
+    # Le test n'est utilisé qu'après le choix, l'entraînement et la calibration.
     test_predictions = []
     baseline_test_predictions = []
     for model in model_specs:
@@ -779,29 +708,26 @@ def train_and_evaluate() -> dict[str, Any]:
     test_observed_rate = float(y_test.mean())
     mean_predicted_rate = float(np.mean(final_test_probabilities))
 
-    quarter = ((timing_test["arrival_date_month"].map({
-        month: (number - 1) // 3 + 1
-        for number, month in enumerate(
-            ("January", "February", "March", "April", "May", "June", "July", "August",
-             "September", "October", "November", "December"),
-            start=1,
-        )
-    })).astype(int))
+    test_dates = arrival_dates(test_frame)
+    quarter = (test_dates.dt.month - 1) // 3 + 1
     quarter_metrics: dict[str, dict[str, float | int]] = {}
-    for number in sorted(quarter.unique()):
-        selected = quarter.to_numpy() == number
-        quarter_metrics[f"2017-Q{number}"] = {
+    test_year_values = test_frame["arrival_date_year"].astype(int).to_numpy()
+    quarter_values = quarter.to_numpy()
+    for year, number in sorted(set(zip(test_year_values, quarter_values))):
+        selected = (test_year_values == year) & (quarter_values == number)
+        quarter_metrics[f"{year}-Q{number}"] = {
             "rows": int(selected.sum()),
             "observedCancellationRate": float(y_test.iloc[selected].mean()),
             "meanPredictedProbability": float(final_test_probabilities[selected].mean()),
         }
 
     years = sorted(cleaned["arrival_date_year"].dropna().astype(int).unique())
+    test_years = set(test_frame["arrival_date_year"].astype(int))
     yearly_rates = {}
     for year in years:
         year_frame = cleaned.loc[cleaned["arrival_date_year"].astype(int).eq(year)]
         yearly_rates[str(year)] = {
-            "dataset": "test" if year == 2017 else "train",
+            "dataset": "test" if year in test_years else "train",
             "rows": int(len(year_frame)),
             "cancellationRate": float(year_frame["is_canceled"].mean()),
         }
@@ -819,13 +745,14 @@ def train_and_evaluate() -> dict[str, Any]:
     }
     drift = {
         "trainingCancellationRate": float(y_train.mean()),
-        "oofCancellationRate": float(oof_y.mean()),
+        "validationCancellationRate": float(y_validation.mean()),
         "testCancellationRate": test_observed_rate,
         "byYear": yearly_rates,
     }
-    fit_start = int(period_index(timing_train).min())
-    fit_end = int(period_index(timing_train).max())
-    fit_period_range = [_period_label(fit_start), _period_label(fit_end)]
+    fit_date_range = [
+        split_summary.train.arrival_date_start.date().isoformat(),
+        split_summary.train.arrival_date_end.date().isoformat(),
+    ]
     leakage_analysis = _leakage_table(cleaned)
 
     _plot_evaluation(
@@ -841,7 +768,7 @@ def train_and_evaluate() -> dict[str, Any]:
     )
 
     all_metrics = {
-        "protocolVersion": "v3",
+        "protocolVersion": "v4",
         "cvScores": cv_scores,
         "ablation": {
             "results": ablation_rows,
@@ -856,40 +783,51 @@ def train_and_evaluate() -> dict[str, Any]:
         },
         "calibration": {
             "method": calibration_method,
-            "comparison": main_model["calibrationComparison"],
-            "baselineComparison": baseline_calibration_comparison,
             "threshold": threshold,
-            "oofRows": int(len(main_model["oofIndices"])),
-            "oofPeriod": "2016-01 à 2016-12",
-            "crossCheckPeriod": "2016-10 à 2016-12",
+            "validationRows": int(len(y_validation)),
+            "validationPeriod": [
+                split_summary.validation.arrival_date_start.date().isoformat(),
+                split_summary.validation.arrival_date_end.date().isoformat(),
+            ],
             "refitRows": int(main_model["calibrator"].n_training_rows_),
         },
         "sensitivity": sensitivity_results,
         "leakageAnalysis": leakage_analysis,
         "test": test_results,
         "drift": drift,
-        "testPeriod": "2017-01 à 2017-08",
+        "testPeriod": [
+            split_summary.test.arrival_date_start.date().isoformat(),
+            split_summary.test.arrival_date_end.date().isoformat(),
+        ],
         "datasetCoverage": {
-            "2015": "juillet-décembre",
-            "2017": "janvier-août",
+            "train": fit_date_range,
+            "validation": [
+                split_summary.validation.arrival_date_start.date().isoformat(),
+                split_summary.validation.arrival_date_end.date().isoformat(),
+            ],
+            "test": [
+                split_summary.test.arrival_date_start.date().isoformat(),
+                split_summary.test.arrival_date_end.date().isoformat(),
+            ],
         },
         "targets": targets,
         "datasetSizes": {
             "train": int(len(y_train)),
+            "validation": int(len(y_validation)),
             "test": int(len(y_test)),
             "fit": int(len(y_train)),
-            "calibration": int(len(main_model["oofIndices"])),
+            "calibration": int(len(y_validation)),
             "inputFeatures": len(features),
             "keptFeatures": len(kept_features),
         },
         "fitRows": {
             "baseline": {
                 "count": int(len(y_train)),
-                "periodRange": fit_period_range,
+                "arrivalDateRange": fit_date_range,
             },
             "final": {
                 "count": int(len(y_train)),
-                "periodRange": fit_period_range,
+                "arrivalDateRange": fit_date_range,
             },
         },
         "chosenModel": chosen_name,
@@ -910,7 +848,7 @@ def train_and_evaluate() -> dict[str, Any]:
         xgboost_version = "unknown"
     trained_datetime = datetime.now(timezone.utc)
     trained_at = trained_datetime.isoformat()
-    model_version = f"v3-{trained_datetime:%Y%m%d}"
+    model_version = f"v4-{trained_datetime:%Y%m%d}"
     metadata = {
         "version": model_version,
         "trained_at": trained_at,
@@ -942,10 +880,10 @@ def train_and_evaluate() -> dict[str, Any]:
 
     print("\nRésumé de l'entraînement")
     print(
-        f"  Protocole : v3 ; train={len(y_train):,}, test={len(y_test):,}, "
-        f"OOF={len(main_model['oofIndices']):,}"
+        f"  Protocole : v4 ; train={len(y_train):,}, "
+        f"validation={len(y_validation):,}, test={len(y_test):,}"
     )
-    fit_range = f"{_period_label(fit_start)} à {_period_label(fit_end)}"
+    fit_range = f"{fit_date_range[0]} à {fit_date_range[1]}"
     print(f"  Lignes d'ajustement baseline : {len(y_train):,} ({fit_range})")
     print(f"  Lignes d'ajustement modèle final : {len(y_train):,} ({fit_range})")
     print(
@@ -973,19 +911,22 @@ def train_and_evaluate() -> dict[str, Any]:
             f"({row['featureCount']} variables ; folds={fold_scores} ; "
             f"écart <= 0,002 : {'oui' if row['withinTolerance'] else 'non'})"
         )
-    print("  Variables du modèle principal : 22")
+    print(f"  Variables du modèle principal : {len(kept_features)}")
     print(
-        f"  Calibration OOF : {calibration_method} "
-        f"(Brier dernier bloc isotone={main_model['calibrationComparison']['isotonic']['brier']:.4f}, "
-        f"sigmoïde={main_model['calibrationComparison']['sigmoid']['brier']:.4f}), "
-        f"seuil F1 OOF={threshold:.4f}"
+        f"  Calibration isotone sur validation : "
+        f"{len(y_validation):,} lignes, seuil F1={threshold:.4f}"
     )
-    print("  Calibration : choix sur 2016-01..09 / vérification sur 2016-10..12, puis réajustement sur tous les OOF.")
-    print("  Couverture : 2015-juillet..décembre ; test 2017-janvier..août.")
     print(
-        f"  Dérive : taux train 2015-2016="
-        f"{drift['trainingCancellationRate']:.1%}, OOF 2016="
-        f"{drift['oofCancellationRate']:.1%}, test 2017="
+        "  Dates train / validation / test : "
+        f"{fit_date_range[0]}..{fit_date_range[1]} / "
+        f"{all_metrics['datasetCoverage']['validation'][0]}.."
+        f"{all_metrics['datasetCoverage']['validation'][1]} / "
+        f"{all_metrics['datasetCoverage']['test'][0]}.."
+        f"{all_metrics['datasetCoverage']['test'][1]}"
+    )
+    print(
+        f"  Dérive : taux train={drift['trainingCancellationRate']:.1%}, "
+        f"validation={drift['validationCancellationRate']:.1%}, test="
         f"{drift['testCancellationRate']:.1%}"
     )
     print("  Taux par année : " + ", ".join(

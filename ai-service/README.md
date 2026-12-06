@@ -31,11 +31,13 @@ Placer `hotel_bookings.xlsx` dans `ai-service/data/`, puis lancer depuis ce doss
 python -m scripts.train_model
 ```
 
-Le protocole v3 compare la régression logistique, LightGBM et XGBoost sur quatre
-folds expansifs trimestriels de 2016, puis calibre le modèle retenu sur des
-prédictions OOF et le réajuste sur toutes les données train 2015-2016. Le test
-2017 n'est utilisé qu'une fois à la fin ; une analyse de sensibilité rapporte
-l'effet de variables potentiellement indisponibles au moment de la réservation.
+Le protocole v4 découpe chronologiquement les réservations en train (70 %),
+validation (15 %) et test (15 %), sans répartir une même date d'arrivée entre
+plusieurs ensembles. Les hyperparamètres sont sélectionnés par quatre folds
+temporels dans le train uniquement. Le modèle est entraîné sur le train et sa
+calibration isotone est ajustée sur la validation ; le test est réservé à
+l'évaluation finale. Une analyse de sensibilité rapporte l'effet de variables
+potentiellement indisponibles au moment de la réservation.
 Le modèle utilise 22 variables explicatives, et les analyses de sensibilité ne servent pas à sélectionner le modèle.
 La variable `required_car_parking_spaces` est exclue car aucun des 7 290 séjours avec une place de parking demandée n'a été annulé.
 Ce champ n'est renseigné que pour les clients effectivement arrivés, ce qui en fait une fuite de cible.

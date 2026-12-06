@@ -8,7 +8,6 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from lightgbm import LGBMClassifier
-from sklearn.linear_model import LogisticRegression
 
 from app.data.features import ABLATION_CANDIDATES, EXPLANATORY_FEATURES
 from app.data.schema import ReservationFeatures
@@ -17,12 +16,11 @@ from app.ml.explain import aggregate_shap_values, explain_reservation
 from app.ml.predictor import Predictor
 from app.ml.train import (
     ProbabilityCalibrator,
-    _fit_oof_calibration,
+    _fit_validation_calibration,
     _leakage_table,
-    _oof_probabilities,
     build_pipeline,
 )
-from app.ml.validation import period_index, temporal_folds
+from app.ml.validation import arrival_dates, temporal_folds
 
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -68,6 +66,7 @@ def synthetic_frame(rows_per_month: int = 8) -> tuple[pd.DataFrame, pd.Series]:
                 "required_car_parking_spaces": int(generator.integers(0, 2)),
                 "total_of_special_requests": special_requests,
                 "arrival_date_year": year,
+                "arrival_date_day_of_month": int(generator.integers(1, 29)),
             }
             logit = -1.2 + lead_time / 100 + (deposit == "Non Refund") * 1.0
             logit -= special_requests * 0.55
@@ -78,21 +77,14 @@ def synthetic_frame(rows_per_month: int = 8) -> tuple[pd.DataFrame, pd.Series]:
 
 
 def test_temporal_folds_expand_without_future_periods() -> None:
-    """Chaque validation est strictement postérieure à sa fenêtre d'ajustement."""
+    """Les quatre folds expansifs gardent les dates entières dans l'ordre."""
     frame, _ = synthetic_frame()
     folds = temporal_folds(frame)
-    periods = period_index(frame).to_numpy()
-    expected_validation = [
-        (2016 * 12 + 1, 2016 * 12 + 4),
-        (2016 * 12 + 4, 2016 * 12 + 7),
-        (2016 * 12 + 7, 2016 * 12 + 10),
-        (2016 * 12 + 10, 2017 * 12 + 1),
-    ]
+    dates = arrival_dates(frame).to_numpy()
     assert len(folds) == 4
-    for (fit, validate), (start, end) in zip(folds, expected_validation):
-        assert periods[fit].max() < periods[validate].min()
-        assert np.all(periods[validate] >= start)
-        assert np.all(periods[validate] < end)
+    for fit, validate in folds:
+        assert dates[fit].max() < dates[validate].min()
+        assert set(dates[fit]).isdisjoint(set(dates[validate]))
 
 
 def test_full_pipeline_predicts_probabilities_and_handles_unseen_category() -> None:
@@ -139,30 +131,19 @@ def test_leakage_table_counts_groups_and_clips_at_three() -> None:
     assert result["booking_changes"]["3+"]["rows"] == 1
 
 
-def test_oof_calibration_uses_temporal_holdout_then_refits_all_oof_rows() -> None:
-    """Les méthodes sont comparées sur le dernier bloc avant le réajustement OOF."""
-    frame, target = synthetic_frame(rows_per_month=8)
-    folds = temporal_folds(frame)
-    features = ["lead_time"]
-    raw_oof, oof_indices = _oof_probabilities(
-        LogisticRegression(max_iter=1000, random_state=42),
-        frame[features],
-        target,
-        folds,
-        features,
+def test_isotonic_calibration_fits_on_validation_rows() -> None:
+    """Le calibrateur isotone est ajusté uniquement sur les probabilités validation."""
+    raw_validation = np.linspace(0.05, 0.95, 30)
+    validation_target = pd.Series((raw_validation > 0.5).astype(int))
+
+    calibrator, threshold, calibrated_validation = _fit_validation_calibration(
+        validation_target, raw_validation
     )
 
-    calibrator, comparison, threshold, calibrated_oof = _fit_oof_calibration(
-        target, raw_oof, oof_indices, folds
-    )
-
-    assert len(oof_indices) == 12 * 8
-    assert calibrator.n_training_rows_ == len(oof_indices)
-    assert calibrator.method == min(comparison, key=lambda method: comparison[method]["brier"])
-    assert comparison[calibrator.method]["fitRows"] == 9 * 8
-    assert comparison[calibrator.method]["validationRows"] == 3 * 8
-    assert len(calibrated_oof) == len(oof_indices)
-    assert np.isfinite(calibrated_oof).all()
+    assert calibrator.method == "isotonic"
+    assert calibrator.n_training_rows_ == len(validation_target)
+    assert len(calibrated_validation) == len(validation_target)
+    assert np.isfinite(calibrated_validation).all()
     assert 0 <= threshold <= 1
 
 
@@ -255,7 +236,7 @@ def test_api_unavailable_and_loaded_model_info_and_prediction(tmp_path, monkeypa
     )
     pipeline.fit(X.iloc[:120], target.iloc[:120])
     calibration_raw = pipeline.predict_proba(X.iloc[120:])[:, 1]
-    calibrator = ProbabilityCalibrator("sigmoid").fit(
+    calibrator = ProbabilityCalibrator("isotonic").fit(
         calibration_raw, target.iloc[120:]
     )
     artifact_path = tmp_path / "model.joblib"
