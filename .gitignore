@@ -13,3 +13,4 @@ ai-service/data/*
 ai-service/models/*
 !ai-service/models/.gitkeep
 !ai-service/models/model.joblib
+documentation/CONTEXT.md
