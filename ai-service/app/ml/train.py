@@ -843,6 +843,8 @@ def train_and_evaluate() -> dict[str, Any]:
         split_summary.train.arrival_date_start.date().isoformat(),
         split_summary.train.arrival_date_end.date().isoformat(),
     ]
+    trained_datetime = datetime.now(timezone.utc)
+    trained_at = trained_datetime.isoformat()
     leakage_analysis = _leakage_table(cleaned)
 
     _plot_evaluation(
@@ -861,6 +863,7 @@ def train_and_evaluate() -> dict[str, Any]:
 
     all_metrics = {
         "protocolVersion": "v4",
+        "trainedAt": trained_at,
         "cvScores": cv_scores,
         "ablation": {
             "results": ablation_rows,
@@ -963,8 +966,6 @@ def train_and_evaluate() -> dict[str, Any]:
         xgboost_version = version("xgboost")
     except PackageNotFoundError:
         xgboost_version = "unknown"
-    trained_datetime = datetime.now(timezone.utc)
-    trained_at = trained_datetime.isoformat()
     model_version = f"v4-{trained_datetime:%Y%m%d}"
     metadata = {
         "version": model_version,

@@ -1,0 +1,6217 @@
+{
+  "assumptions": {
+    "test_period": "2017-06-02 à 2017-08-31",
+    "split": "split_v4 chronologique 70/15/15 par date d'arrivée",
+    "model": "models/model.joblib (pipeline v4 et calibrateur chargés, sans réentraînement)",
+    "capacity": "maximum des présents réels par hôtel et par nuit sur train + validation",
+    "capacity_reference_period": "2015-07-01 à 2017-06-14",
+    "room_unit": "une réservation correspond à une chambre",
+    "extra_booking_cancellations": "présences simulées selon la probabilité moyenne d'annulation prédite pour la nuit",
+    "simulation_count_per_night": 1000,
+    "risk_threshold": 0.05,
+    "fixed_overbooking_rate": 0.05,
+    "capacity_override": null,
+    "room_revenue": 100.0,
+    "relocation_cost": 150.0
+  },
+  "strategies": {
+    "no_overbooking": {
+      "label": "Sans overbooking"
+    },
+    "recommendation": {
+      "label": "Recommandation du moteur"
+    },
+    "fixed_k": {
+      "label": "k fixe (+5%)"
+    }
+  },
+  "metrics": {
+    "nights_per_hotel": 91,
+    "hotels": 2,
+    "nights_evaluated": 182,
+    "strategies": {
+      "no_overbooking": {
+        "refusal_nights": 7,
+        "refused_rooms": 15,
+        "empty_rooms": 4207,
+        "net_gain": 3189750.0,
+        "refusal_rate": 0.038461538461538464,
+        "empty_rooms_avoided": 0
+      },
+      "recommendation": {
+        "refusal_nights": 11,
+        "refused_rooms": 23,
+        "empty_rooms": 3283,
+        "net_gain": 3280950.0,
+        "refusal_rate": 0.06043956043956044,
+        "empty_rooms_avoided": 924
+      },
+      "fixed_k": {
+        "refusal_nights": 57,
+        "refused_rooms": 248,
+        "empty_rooms": 3205,
+        "net_gain": 3255000.0,
+        "refusal_rate": 0.3131868131868132,
+        "empty_rooms_avoided": 1002
+      }
+    }
+  },
+  "capacity_sensitivity": [
+    {
+      "level": "p90",
+      "label": "P90",
+      "capacity_by_hotel": {
+        "City Hotel": 193,
+        "Resort Hotel": 175
+      },
+      "metrics": {
+        "strategies": {
+          "no_overbooking": {
+            "refusal_nights": 83,
+            "refused_rooms": 580,
+            "empty_rooms": 2133,
+            "net_gain": 3048500.0,
+            "refusal_rate": 0.45604395604395603,
+            "empty_rooms_avoided": 0
+          },
+          "recommendation": {
+            "refusal_nights": 86,
+            "refused_rooms": 589,
+            "empty_rooms": 1640,
+            "net_gain": 3096450.0,
+            "refusal_rate": 0.4725274725274725,
+            "empty_rooms_avoided": 493
+          },
+          "fixed_k": {
+            "refusal_nights": 111,
+            "refused_rooms": 1217,
+            "empty_rooms": 1647,
+            "net_gain": 3001550.0,
+            "refusal_rate": 0.6098901098901099,
+            "empty_rooms_avoided": 486
+          }
+        }
+      }
+    },
+    {
+      "level": "p95",
+      "label": "P95",
+      "capacity_by_hotel": {
+        "City Hotel": 201,
+        "Resort Hotel": 177
+      },
+      "metrics": {
+        "strategies": {
+          "no_overbooking": {
+            "refusal_nights": 51,
+            "refused_rooms": 258,
+            "empty_rooms": 2721,
+            "net_gain": 3129000.0,
+            "refusal_rate": 0.2802197802197802,
+            "empty_rooms_avoided": 0
+          },
+          "recommendation": {
+            "refusal_nights": 53,
+            "refused_rooms": 267,
+            "empty_rooms": 2124,
+            "net_gain": 3187350.0,
+            "refusal_rate": 0.29120879120879123,
+            "empty_rooms_avoided": 597
+          },
+          "fixed_k": {
+            "refusal_nights": 90,
+            "refused_rooms": 759,
+            "empty_rooms": 2047,
+            "net_gain": 3121250.0,
+            "refusal_rate": 0.4945054945054945,
+            "empty_rooms_avoided": 674
+          }
+        }
+      }
+    },
+    {
+      "level": "p99",
+      "label": "P99",
+      "capacity_by_hotel": {
+        "City Hotel": 209,
+        "Resort Hotel": 180
+      },
+      "metrics": {
+        "strategies": {
+          "no_overbooking": {
+            "refusal_nights": 21,
+            "refused_rooms": 59,
+            "empty_rooms": 3523,
+            "net_gain": 3178750.0,
+            "refusal_rate": 0.11538461538461539,
+            "empty_rooms_avoided": 0
+          },
+          "recommendation": {
+            "refusal_nights": 25,
+            "refused_rooms": 73,
+            "empty_rooms": 2784,
+            "net_gain": 3250550.0,
+            "refusal_rate": 0.13736263736263737,
+            "empty_rooms_avoided": 739
+          },
+          "fixed_k": {
+            "refusal_nights": 71,
+            "refused_rooms": 370,
+            "empty_rooms": 2659,
+            "net_gain": 3218500.0,
+            "refusal_rate": 0.3901098901098901,
+            "empty_rooms_avoided": 864
+          }
+        }
+      }
+    },
+    {
+      "level": "max",
+      "label": "max",
+      "capacity_by_hotel": {
+        "City Hotel": 216,
+        "Resort Hotel": 181
+      },
+      "metrics": {
+        "strategies": {
+          "no_overbooking": {
+            "refusal_nights": 7,
+            "refused_rooms": 15,
+            "empty_rooms": 4207,
+            "net_gain": 3189750.0,
+            "refusal_rate": 0.038461538461538464,
+            "empty_rooms_avoided": 0
+          },
+          "recommendation": {
+            "refusal_nights": 11,
+            "refused_rooms": 23,
+            "empty_rooms": 3283,
+            "net_gain": 3280950.0,
+            "refusal_rate": 0.06043956043956044,
+            "empty_rooms_avoided": 924
+          },
+          "fixed_k": {
+            "refusal_nights": 57,
+            "refused_rooms": 248,
+            "empty_rooms": 3205,
+            "net_gain": 3255000.0,
+            "refusal_rate": 0.3131868131868132,
+            "empty_rooms_avoided": 1002
+          }
+        }
+      }
+    }
+  ],
+  "capacity_by_hotel": {
+    "City Hotel": 216,
+    "Resort Hotel": 181
+  },
+  "nights": [
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-02",
+      "capacity": 216,
+      "bookings": 107,
+      "actual_shows_without_overbooking": 74,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 74,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 142,
+          "net_gain": 7400.0
+        },
+        "recommendation": {
+          "shows": 87,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 129,
+          "net_gain": 8700.0
+        },
+        "fixed_k": {
+          "shows": 80,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 136,
+          "net_gain": 8000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-03",
+      "capacity": 216,
+      "bookings": 174,
+      "actual_shows_without_overbooking": 116,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 116,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 100,
+          "net_gain": 11600.0
+        },
+        "recommendation": {
+          "shows": 125,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 91,
+          "net_gain": 12500.0
+        },
+        "fixed_k": {
+          "shows": 121,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 95,
+          "net_gain": 12100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-04",
+      "capacity": 216,
+      "bookings": 210,
+      "actual_shows_without_overbooking": 143,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 143,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 73,
+          "net_gain": 14300.0
+        },
+        "recommendation": {
+          "shows": 154,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 62,
+          "net_gain": 15400.0
+        },
+        "fixed_k": {
+          "shows": 150,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 66,
+          "net_gain": 15000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-05",
+      "capacity": 216,
+      "bookings": 260,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "fixed_k": {
+          "shows": 189,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 27,
+          "net_gain": 18900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-06",
+      "capacity": 216,
+      "bookings": 286,
+      "actual_shows_without_overbooking": 200,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.019,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-07",
+      "capacity": 216,
+      "bookings": 277,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.001,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        },
+        "fixed_k": {
+          "shows": 202,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 20200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-08",
+      "capacity": 216,
+      "bookings": 300,
+      "actual_shows_without_overbooking": 196,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.022,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 196,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 19600.0
+        },
+        "recommendation": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "fixed_k": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-09",
+      "capacity": 216,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 169,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 47,
+          "net_gain": 16900.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 41,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-10",
+      "capacity": 216,
+      "bookings": 270,
+      "actual_shows_without_overbooking": 167,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 16700.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 37,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 44,
+          "net_gain": 17200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-11",
+      "capacity": 216,
+      "bookings": 276,
+      "actual_shows_without_overbooking": 174,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 42,
+          "net_gain": 17400.0
+        },
+        "recommendation": {
+          "shows": 186,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 30,
+          "net_gain": 18600.0
+        },
+        "fixed_k": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 37,
+          "net_gain": 17900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-12",
+      "capacity": 216,
+      "bookings": 295,
+      "actual_shows_without_overbooking": 192,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.008,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        },
+        "recommendation": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "fixed_k": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-13",
+      "capacity": 216,
+      "bookings": 285,
+      "actual_shows_without_overbooking": 187,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.012,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 187,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 29,
+          "net_gain": 18700.0
+        },
+        "recommendation": {
+          "shows": 196,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 19600.0
+        },
+        "fixed_k": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-14",
+      "capacity": 216,
+      "bookings": 260,
+      "actual_shows_without_overbooking": 182,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 182,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 34,
+          "net_gain": 18200.0
+        },
+        "recommendation": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 28,
+          "net_gain": 18800.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-15",
+      "capacity": 216,
+      "bookings": 254,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 40,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 186,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 30,
+          "net_gain": 18600.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 33,
+          "net_gain": 18300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-16",
+      "capacity": 216,
+      "bookings": 254,
+      "actual_shows_without_overbooking": 164,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 164,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 52,
+          "net_gain": 16400.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 41,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 46,
+          "net_gain": 17000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-17",
+      "capacity": 216,
+      "bookings": 265,
+      "actual_shows_without_overbooking": 165,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 51,
+          "net_gain": 16500.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 40,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 43,
+          "net_gain": 17300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-18",
+      "capacity": 216,
+      "bookings": 248,
+      "actual_shows_without_overbooking": 159,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 57,
+          "net_gain": 15900.0
+        },
+        "recommendation": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 44,
+          "net_gain": 17200.0
+        },
+        "fixed_k": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 51,
+          "net_gain": 16500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-19",
+      "capacity": 216,
+      "bookings": 265,
+      "actual_shows_without_overbooking": 178,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 38,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 29,
+          "net_gain": 18700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-20",
+      "capacity": 216,
+      "bookings": 308,
+      "actual_shows_without_overbooking": 207,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.008,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        },
+        "recommendation": {
+          "shows": 218,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21300.0
+        },
+        "fixed_k": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-21",
+      "capacity": 216,
+      "bookings": 328,
+      "actual_shows_without_overbooking": 212,
+      "recommended_extra": 6,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.05,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 221,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 20850.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-22",
+      "capacity": 216,
+      "bookings": 314,
+      "actual_shows_without_overbooking": 191,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.004,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 191,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 25,
+          "net_gain": 19100.0
+        },
+        "recommendation": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "fixed_k": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-23",
+      "capacity": 216,
+      "bookings": 295,
+      "actual_shows_without_overbooking": 167,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 16700.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 39,
+          "net_gain": 17700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-24",
+      "capacity": 216,
+      "bookings": 272,
+      "actual_shows_without_overbooking": 160,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 160,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 56,
+          "net_gain": 16000.0
+        },
+        "recommendation": {
+          "shows": 171,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 45,
+          "net_gain": 17100.0
+        },
+        "fixed_k": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 16700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-25",
+      "capacity": 216,
+      "bookings": 187,
+      "actual_shows_without_overbooking": 122,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 122,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 94,
+          "net_gain": 12200.0
+        },
+        "recommendation": {
+          "shows": 130,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 86,
+          "net_gain": 13000.0
+        },
+        "fixed_k": {
+          "shows": 128,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 88,
+          "net_gain": 12800.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-26",
+      "capacity": 216,
+      "bookings": 208,
+      "actual_shows_without_overbooking": 134,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 134,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 82,
+          "net_gain": 13400.0
+        },
+        "recommendation": {
+          "shows": 149,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 67,
+          "net_gain": 14900.0
+        },
+        "fixed_k": {
+          "shows": 139,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 77,
+          "net_gain": 13900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-27",
+      "capacity": 216,
+      "bookings": 276,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 36,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 195,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 21,
+          "net_gain": 19500.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 29,
+          "net_gain": 18700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-28",
+      "capacity": 216,
+      "bookings": 294,
+      "actual_shows_without_overbooking": 188,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.002,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 188,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 28,
+          "net_gain": 18800.0
+        },
+        "recommendation": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        },
+        "fixed_k": {
+          "shows": 195,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 21,
+          "net_gain": 19500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-29",
+      "capacity": 216,
+      "bookings": 317,
+      "actual_shows_without_overbooking": 189,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.019,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 189,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 27,
+          "net_gain": 18900.0
+        },
+        "recommendation": {
+          "shows": 202,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 20200.0
+        },
+        "fixed_k": {
+          "shows": 196,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 19600.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-06-30",
+      "capacity": 216,
+      "bookings": 290,
+      "actual_shows_without_overbooking": 185,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 185,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 31,
+          "net_gain": 18500.0
+        },
+        "recommendation": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        },
+        "fixed_k": {
+          "shows": 189,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 27,
+          "net_gain": 18900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-01",
+      "capacity": 216,
+      "bookings": 281,
+      "actual_shows_without_overbooking": 184,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 184,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 32,
+          "net_gain": 18400.0
+        },
+        "recommendation": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        },
+        "fixed_k": {
+          "shows": 190,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 19000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-02",
+      "capacity": 216,
+      "bookings": 274,
+      "actual_shows_without_overbooking": 173,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 43,
+          "net_gain": 17300.0
+        },
+        "recommendation": {
+          "shows": 188,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 28,
+          "net_gain": 18800.0
+        },
+        "fixed_k": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 40,
+          "net_gain": 17600.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-03",
+      "capacity": 216,
+      "bookings": 290,
+      "actual_shows_without_overbooking": 184,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 184,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 32,
+          "net_gain": 18400.0
+        },
+        "recommendation": {
+          "shows": 199,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 17,
+          "net_gain": 19900.0
+        },
+        "fixed_k": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-04",
+      "capacity": 216,
+      "bookings": 227,
+      "actual_shows_without_overbooking": 149,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 149,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 67,
+          "net_gain": 14900.0
+        },
+        "recommendation": {
+          "shows": 162,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 54,
+          "net_gain": 16200.0
+        },
+        "fixed_k": {
+          "shows": 153,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 63,
+          "net_gain": 15300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-05",
+      "capacity": 216,
+      "bookings": 248,
+      "actual_shows_without_overbooking": 152,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 152,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 64,
+          "net_gain": 15200.0
+        },
+        "recommendation": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 16700.0
+        },
+        "fixed_k": {
+          "shows": 161,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 55,
+          "net_gain": 16100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-06",
+      "capacity": 216,
+      "bookings": 314,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.034,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        },
+        "fixed_k": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-07",
+      "capacity": 216,
+      "bookings": 328,
+      "actual_shows_without_overbooking": 201,
+      "recommended_extra": 19,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.042,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 201,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 20100.0
+        },
+        "recommendation": {
+          "shows": 215,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 21500.0
+        },
+        "fixed_k": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-08",
+      "capacity": 216,
+      "bookings": 338,
+      "actual_shows_without_overbooking": 207,
+      "recommended_extra": 9,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.045,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        },
+        "recommendation": {
+          "shows": 213,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 21300.0
+        },
+        "fixed_k": {
+          "shows": 213,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 21300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-09",
+      "capacity": 216,
+      "bookings": 314,
+      "actual_shows_without_overbooking": 203,
+      "recommended_extra": 5,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.043,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "recommendation": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "fixed_k": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-10",
+      "capacity": 216,
+      "bookings": 331,
+      "actual_shows_without_overbooking": 212,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.416,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "recommendation": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "fixed_k": {
+          "shows": 221,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 20850.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-11",
+      "capacity": 216,
+      "bookings": 335,
+      "actual_shows_without_overbooking": 210,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.489,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        },
+        "recommendation": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        },
+        "fixed_k": {
+          "shows": 217,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21450.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-12",
+      "capacity": 216,
+      "bookings": 313,
+      "actual_shows_without_overbooking": 202,
+      "recommended_extra": 5,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.046,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 202,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 20200.0
+        },
+        "recommendation": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        },
+        "fixed_k": {
+          "shows": 209,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 20900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-13",
+      "capacity": 216,
+      "bookings": 236,
+      "actual_shows_without_overbooking": 144,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 144,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 72,
+          "net_gain": 14400.0
+        },
+        "recommendation": {
+          "shows": 156,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 60,
+          "net_gain": 15600.0
+        },
+        "fixed_k": {
+          "shows": 154,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 62,
+          "net_gain": 15400.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-14",
+      "capacity": 216,
+      "bookings": 239,
+      "actual_shows_without_overbooking": 143,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 143,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 73,
+          "net_gain": 14300.0
+        },
+        "recommendation": {
+          "shows": 156,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 60,
+          "net_gain": 15600.0
+        },
+        "fixed_k": {
+          "shows": 149,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 67,
+          "net_gain": 14900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-15",
+      "capacity": 216,
+      "bookings": 318,
+      "actual_shows_without_overbooking": 185,
+      "recommended_extra": 8,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.042,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 185,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 31,
+          "net_gain": 18500.0
+        },
+        "recommendation": {
+          "shows": 190,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 19000.0
+        },
+        "fixed_k": {
+          "shows": 193,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 23,
+          "net_gain": 19300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-16",
+      "capacity": 216,
+      "bookings": 316,
+      "actual_shows_without_overbooking": 191,
+      "recommended_extra": 8,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.047,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 191,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 25,
+          "net_gain": 19100.0
+        },
+        "recommendation": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        },
+        "fixed_k": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-17",
+      "capacity": 216,
+      "bookings": 321,
+      "actual_shows_without_overbooking": 198,
+      "recommended_extra": 6,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.044,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "recommendation": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        },
+        "fixed_k": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-18",
+      "capacity": 216,
+      "bookings": 316,
+      "actual_shows_without_overbooking": 205,
+      "recommended_extra": 11,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.046,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        },
+        "recommendation": {
+          "shows": 215,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 21500.0
+        },
+        "fixed_k": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-19",
+      "capacity": 216,
+      "bookings": 299,
+      "actual_shows_without_overbooking": 206,
+      "recommended_extra": 19,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.042,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 215,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 21500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-20",
+      "capacity": 216,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 210,
+      "recommended_extra": 14,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.049,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        },
+        "recommendation": {
+          "shows": 220,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21000.0
+        },
+        "fixed_k": {
+          "shows": 219,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21150.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-21",
+      "capacity": 216,
+      "bookings": 290,
+      "actual_shows_without_overbooking": 198,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.002,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "recommendation": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "fixed_k": {
+          "shows": 205,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 20500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-22",
+      "capacity": 216,
+      "bookings": 240,
+      "actual_shows_without_overbooking": 160,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 160,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 56,
+          "net_gain": 16000.0
+        },
+        "recommendation": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 43,
+          "net_gain": 17300.0
+        },
+        "fixed_k": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 51,
+          "net_gain": 16500.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-23",
+      "capacity": 216,
+      "bookings": 236,
+      "actual_shows_without_overbooking": 159,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 57,
+          "net_gain": 15900.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 41,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 53,
+          "net_gain": 16300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-24",
+      "capacity": 216,
+      "bookings": 291,
+      "actual_shows_without_overbooking": 195,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.001,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 195,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 21,
+          "net_gain": 19500.0
+        },
+        "recommendation": {
+          "shows": 209,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 20900.0
+        },
+        "fixed_k": {
+          "shows": 201,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 20100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-25",
+      "capacity": 216,
+      "bookings": 308,
+      "actual_shows_without_overbooking": 204,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.03,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-26",
+      "capacity": 216,
+      "bookings": 300,
+      "actual_shows_without_overbooking": 195,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.007,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 195,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 21,
+          "net_gain": 19500.0
+        },
+        "recommendation": {
+          "shows": 209,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 20900.0
+        },
+        "fixed_k": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-27",
+      "capacity": 216,
+      "bookings": 321,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 10,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.036,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        },
+        "fixed_k": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-28",
+      "capacity": 216,
+      "bookings": 322,
+      "actual_shows_without_overbooking": 190,
+      "recommended_extra": 10,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.048,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 190,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 19000.0
+        },
+        "recommendation": {
+          "shows": 195,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 21,
+          "net_gain": 19500.0
+        },
+        "fixed_k": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-29",
+      "capacity": 216,
+      "bookings": 327,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 10,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.044,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 185,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 31,
+          "net_gain": 18500.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 29,
+          "net_gain": 18700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-30",
+      "capacity": 216,
+      "bookings": 296,
+      "actual_shows_without_overbooking": 169,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.001,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 47,
+          "net_gain": 16900.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 39,
+          "net_gain": 17700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-07-31",
+      "capacity": 216,
+      "bookings": 324,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 3,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.047,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        },
+        "fixed_k": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-01",
+      "capacity": 216,
+      "bookings": 345,
+      "actual_shows_without_overbooking": 198,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.088,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "recommendation": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "fixed_k": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-02",
+      "capacity": 216,
+      "bookings": 329,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 4,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.038,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        },
+        "fixed_k": {
+          "shows": 201,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 20100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-03",
+      "capacity": 216,
+      "bookings": 358,
+      "actual_shows_without_overbooking": 203,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.818,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "recommendation": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "fixed_k": {
+          "shows": 209,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 20900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-04",
+      "capacity": 216,
+      "bookings": 352,
+      "actual_shows_without_overbooking": 198,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.171,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "recommendation": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "fixed_k": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-05",
+      "capacity": 216,
+      "bookings": 334,
+      "actual_shows_without_overbooking": 190,
+      "recommended_extra": 12,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.044,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 190,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 19000.0
+        },
+        "recommendation": {
+          "shows": 196,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 19600.0
+        },
+        "fixed_k": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-06",
+      "capacity": 216,
+      "bookings": 315,
+      "actual_shows_without_overbooking": 190,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.007,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 190,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 19000.0
+        },
+        "recommendation": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "fixed_k": {
+          "shows": 197,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 19700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-07",
+      "capacity": 216,
+      "bookings": 334,
+      "actual_shows_without_overbooking": 206,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.116,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        },
+        "recommendation": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        },
+        "fixed_k": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-08",
+      "capacity": 216,
+      "bookings": 343,
+      "actual_shows_without_overbooking": 210,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.047,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        },
+        "recommendation": {
+          "shows": 210,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 21000.0
+        },
+        "fixed_k": {
+          "shows": 218,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-09",
+      "capacity": 216,
+      "bookings": 334,
+      "actual_shows_without_overbooking": 198,
+      "recommended_extra": 10,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.048,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 198,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 19800.0
+        },
+        "recommendation": {
+          "shows": 202,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 20200.0
+        },
+        "fixed_k": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-10",
+      "capacity": 216,
+      "bookings": 333,
+      "actual_shows_without_overbooking": 193,
+      "recommended_extra": 15,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.049,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 193,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 23,
+          "net_gain": 19300.0
+        },
+        "recommendation": {
+          "shows": 206,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 20600.0
+        },
+        "fixed_k": {
+          "shows": 199,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 17,
+          "net_gain": 19900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-11",
+      "capacity": 216,
+      "bookings": 337,
+      "actual_shows_without_overbooking": 193,
+      "recommended_extra": 13,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.05,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 193,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 23,
+          "net_gain": 19300.0
+        },
+        "recommendation": {
+          "shows": 201,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 20100.0
+        },
+        "fixed_k": {
+          "shows": 201,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 20100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-12",
+      "capacity": 216,
+      "bookings": 327,
+      "actual_shows_without_overbooking": 194,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.034,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 194,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 19400.0
+        },
+        "recommendation": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        },
+        "fixed_k": {
+          "shows": 200,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 20000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-13",
+      "capacity": 216,
+      "bookings": 307,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 36,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 192,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 19200.0
+        },
+        "fixed_k": {
+          "shows": 186,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 30,
+          "net_gain": 18600.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-14",
+      "capacity": 216,
+      "bookings": 326,
+      "actual_shows_without_overbooking": 196,
+      "recommended_extra": 18,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.05,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 196,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 19600.0
+        },
+        "recommendation": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "fixed_k": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-15",
+      "capacity": 216,
+      "bookings": 331,
+      "actual_shows_without_overbooking": 202,
+      "recommended_extra": 8,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.041,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 202,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 20200.0
+        },
+        "recommendation": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "fixed_k": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-16",
+      "capacity": 216,
+      "bookings": 363,
+      "actual_shows_without_overbooking": 203,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.441,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "recommendation": {
+          "shows": 203,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 20300.0
+        },
+        "fixed_k": {
+          "shows": 211,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 21100.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-17",
+      "capacity": 216,
+      "bookings": 367,
+      "actual_shows_without_overbooking": 207,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.525,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        },
+        "recommendation": {
+          "shows": 207,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 20700.0
+        },
+        "fixed_k": {
+          "shows": 214,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 21400.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-18",
+      "capacity": 216,
+      "bookings": 374,
+      "actual_shows_without_overbooking": 208,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.833,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "recommendation": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "fixed_k": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-19",
+      "capacity": 216,
+      "bookings": 357,
+      "actual_shows_without_overbooking": 204,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.771,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        },
+        "recommendation": {
+          "shows": 204,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 20400.0
+        },
+        "fixed_k": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-20",
+      "capacity": 216,
+      "bookings": 326,
+      "actual_shows_without_overbooking": 212,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.154,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "recommendation": {
+          "shows": 212,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 21200.0
+        },
+        "fixed_k": {
+          "shows": 220,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21000.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-21",
+      "capacity": 216,
+      "bookings": 330,
+      "actual_shows_without_overbooking": 216,
+      "recommended_extra": 0,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.251,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 222,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-22",
+      "capacity": 216,
+      "bookings": 319,
+      "actual_shows_without_overbooking": 216,
+      "recommended_extra": 1,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.049,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "recommendation": {
+          "shows": 217,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21450.0
+        },
+        "fixed_k": {
+          "shows": 222,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-23",
+      "capacity": 216,
+      "bookings": 323,
+      "actual_shows_without_overbooking": 215,
+      "recommended_extra": 1,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.05,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 215,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 21500.0
+        },
+        "recommendation": {
+          "shows": 216,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 21600.0
+        },
+        "fixed_k": {
+          "shows": 222,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 20700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-24",
+      "capacity": 216,
+      "bookings": 310,
+      "actual_shows_without_overbooking": 208,
+      "recommended_extra": 12,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.045,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 208,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 20800.0
+        },
+        "recommendation": {
+          "shows": 217,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21450.0
+        },
+        "fixed_k": {
+          "shows": 218,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 21300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-25",
+      "capacity": 216,
+      "bookings": 250,
+      "actual_shows_without_overbooking": 158,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 158,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 58,
+          "net_gain": 15800.0
+        },
+        "recommendation": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 44,
+          "net_gain": 17200.0
+        },
+        "fixed_k": {
+          "shows": 164,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 52,
+          "net_gain": 16400.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-26",
+      "capacity": 216,
+      "bookings": 237,
+      "actual_shows_without_overbooking": 137,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 137,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 79,
+          "net_gain": 13700.0
+        },
+        "recommendation": {
+          "shows": 151,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 65,
+          "net_gain": 15100.0
+        },
+        "fixed_k": {
+          "shows": 143,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 73,
+          "net_gain": 14300.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-27",
+      "capacity": 216,
+      "bookings": 260,
+      "actual_shows_without_overbooking": 161,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 161,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 55,
+          "net_gain": 16100.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 39,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 16700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-28",
+      "capacity": 216,
+      "bookings": 217,
+      "actual_shows_without_overbooking": 133,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 133,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 83,
+          "net_gain": 13300.0
+        },
+        "recommendation": {
+          "shows": 146,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 70,
+          "net_gain": 14600.0
+        },
+        "fixed_k": {
+          "shows": 139,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 77,
+          "net_gain": 13900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-29",
+      "capacity": 216,
+      "bookings": 242,
+      "actual_shows_without_overbooking": 151,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 151,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 65,
+          "net_gain": 15100.0
+        },
+        "recommendation": {
+          "shows": 162,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 54,
+          "net_gain": 16200.0
+        },
+        "fixed_k": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 57,
+          "net_gain": 15900.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-30",
+      "capacity": 216,
+      "bookings": 226,
+      "actual_shows_without_overbooking": 143,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 143,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 73,
+          "net_gain": 14300.0
+        },
+        "recommendation": {
+          "shows": 150,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 66,
+          "net_gain": 15000.0
+        },
+        "fixed_k": {
+          "shows": 147,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 69,
+          "net_gain": 14700.0
+        }
+      }
+    },
+    {
+      "hotel": "City Hotel",
+      "date": "2017-08-31",
+      "capacity": 216,
+      "bookings": 236,
+      "actual_shows_without_overbooking": 154,
+      "recommended_extra": 20,
+      "fixed_extra": 11,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 154,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 62,
+          "net_gain": 15400.0
+        },
+        "recommendation": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 51,
+          "net_gain": 16500.0
+        },
+        "fixed_k": {
+          "shows": 162,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 54,
+          "net_gain": 16200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-02",
+      "capacity": 181,
+      "bookings": 77,
+      "actual_shows_without_overbooking": 45,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 45,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 136,
+          "net_gain": 4500.0
+        },
+        "recommendation": {
+          "shows": 59,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 122,
+          "net_gain": 5900.0
+        },
+        "fixed_k": {
+          "shows": 52,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 129,
+          "net_gain": 5200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-03",
+      "capacity": 181,
+      "bookings": 131,
+      "actual_shows_without_overbooking": 76,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 76,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 105,
+          "net_gain": 7600.0
+        },
+        "recommendation": {
+          "shows": 92,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 89,
+          "net_gain": 9200.0
+        },
+        "fixed_k": {
+          "shows": 85,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 96,
+          "net_gain": 8500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-04",
+      "capacity": 181,
+      "bookings": 144,
+      "actual_shows_without_overbooking": 97,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 97,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 84,
+          "net_gain": 9700.0
+        },
+        "recommendation": {
+          "shows": 109,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 72,
+          "net_gain": 10900.0
+        },
+        "fixed_k": {
+          "shows": 105,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 76,
+          "net_gain": 10500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-05",
+      "capacity": 181,
+      "bookings": 168,
+      "actual_shows_without_overbooking": 113,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 113,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 68,
+          "net_gain": 11300.0
+        },
+        "recommendation": {
+          "shows": 128,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 53,
+          "net_gain": 12800.0
+        },
+        "fixed_k": {
+          "shows": 121,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 60,
+          "net_gain": 12100.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-06",
+      "capacity": 181,
+      "bookings": 193,
+      "actual_shows_without_overbooking": 131,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 131,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 50,
+          "net_gain": 13100.0
+        },
+        "recommendation": {
+          "shows": 145,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 36,
+          "net_gain": 14500.0
+        },
+        "fixed_k": {
+          "shows": 136,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 45,
+          "net_gain": 13600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-07",
+      "capacity": 181,
+      "bookings": 201,
+      "actual_shows_without_overbooking": 132,
+      "recommended_extra": 20,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.002,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 132,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 49,
+          "net_gain": 13200.0
+        },
+        "recommendation": {
+          "shows": 146,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 14600.0
+        },
+        "fixed_k": {
+          "shows": 142,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 39,
+          "net_gain": 14200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-08",
+      "capacity": 181,
+      "bookings": 221,
+      "actual_shows_without_overbooking": 144,
+      "recommended_extra": 14,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.037,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 144,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 37,
+          "net_gain": 14400.0
+        },
+        "recommendation": {
+          "shows": 155,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 26,
+          "net_gain": 15500.0
+        },
+        "fixed_k": {
+          "shows": 153,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 28,
+          "net_gain": 15300.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-09",
+      "capacity": 181,
+      "bookings": 224,
+      "actual_shows_without_overbooking": 146,
+      "recommended_extra": 18,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.049,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 146,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 35,
+          "net_gain": 14600.0
+        },
+        "recommendation": {
+          "shows": 157,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 15700.0
+        },
+        "fixed_k": {
+          "shows": 156,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 25,
+          "net_gain": 15600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-10",
+      "capacity": 181,
+      "bookings": 232,
+      "actual_shows_without_overbooking": 159,
+      "recommended_extra": 8,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.041,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 15900.0
+        },
+        "recommendation": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        },
+        "fixed_k": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-11",
+      "capacity": 181,
+      "bookings": 246,
+      "actual_shows_without_overbooking": 163,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.155,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "recommendation": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "fixed_k": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-12",
+      "capacity": 181,
+      "bookings": 253,
+      "actual_shows_without_overbooking": 163,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.369,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "recommendation": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "fixed_k": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-13",
+      "capacity": 181,
+      "bookings": 250,
+      "actual_shows_without_overbooking": 166,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.426,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "recommendation": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "fixed_k": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 17300.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-14",
+      "capacity": 181,
+      "bookings": 260,
+      "actual_shows_without_overbooking": 168,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.635,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "recommendation": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "fixed_k": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-15",
+      "capacity": 181,
+      "bookings": 268,
+      "actual_shows_without_overbooking": 177,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.941,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-16",
+      "capacity": 181,
+      "bookings": 278,
+      "actual_shows_without_overbooking": 177,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.998,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-17",
+      "capacity": 181,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.994,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 191,
+          "refused_rooms": 10,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-18",
+      "capacity": 181,
+      "bookings": 266,
+      "actual_shows_without_overbooking": 168,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.81,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "recommendation": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "fixed_k": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 17300.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-19",
+      "capacity": 181,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.969,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-20",
+      "capacity": 181,
+      "bookings": 282,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.959,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-21",
+      "capacity": 181,
+      "bookings": 290,
+      "actual_shows_without_overbooking": 178,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-22",
+      "capacity": 181,
+      "bookings": 292,
+      "actual_shows_without_overbooking": 177,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-23",
+      "capacity": 181,
+      "bookings": 286,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-24",
+      "capacity": 181,
+      "bookings": 291,
+      "actual_shows_without_overbooking": 178,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-25",
+      "capacity": 181,
+      "bookings": 285,
+      "actual_shows_without_overbooking": 167,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.99,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "recommendation": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "fixed_k": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-26",
+      "capacity": 181,
+      "bookings": 287,
+      "actual_shows_without_overbooking": 168,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "recommendation": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "fixed_k": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-27",
+      "capacity": 181,
+      "bookings": 289,
+      "actual_shows_without_overbooking": 167,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "recommendation": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "fixed_k": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-28",
+      "capacity": 181,
+      "bookings": 272,
+      "actual_shows_without_overbooking": 157,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.779,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 157,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 15700.0
+        },
+        "recommendation": {
+          "shows": 157,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 24,
+          "net_gain": 15700.0
+        },
+        "fixed_k": {
+          "shows": 161,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 20,
+          "net_gain": 16100.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-29",
+      "capacity": 181,
+      "bookings": 276,
+      "actual_shows_without_overbooking": 162,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.841,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 162,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 16200.0
+        },
+        "recommendation": {
+          "shows": 162,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 19,
+          "net_gain": 16200.0
+        },
+        "fixed_k": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-06-30",
+      "capacity": 181,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 165,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.772,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        },
+        "recommendation": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        },
+        "fixed_k": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-01",
+      "capacity": 181,
+      "bookings": 293,
+      "actual_shows_without_overbooking": 171,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.986,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 171,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 17100.0
+        },
+        "recommendation": {
+          "shows": 171,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 17100.0
+        },
+        "fixed_k": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-02",
+      "capacity": 181,
+      "bookings": 281,
+      "actual_shows_without_overbooking": 166,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.928,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "recommendation": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "fixed_k": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 17300.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-03",
+      "capacity": 181,
+      "bookings": 292,
+      "actual_shows_without_overbooking": 168,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.982,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "recommendation": {
+          "shows": 168,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 13,
+          "net_gain": 16800.0
+        },
+        "fixed_k": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-04",
+      "capacity": 181,
+      "bookings": 303,
+      "actual_shows_without_overbooking": 177,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.998,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 186,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17350.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-05",
+      "capacity": 181,
+      "bookings": 305,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 186,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17350.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-06",
+      "capacity": 181,
+      "bookings": 294,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.963,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-07",
+      "capacity": 181,
+      "bookings": 288,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.888,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-08",
+      "capacity": 181,
+      "bookings": 291,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.971,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-09",
+      "capacity": 181,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 169,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.984,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "recommendation": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "fixed_k": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-10",
+      "capacity": 181,
+      "bookings": 275,
+      "actual_shows_without_overbooking": 172,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.978,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "recommendation": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "fixed_k": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-11",
+      "capacity": 181,
+      "bookings": 284,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 7,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17050.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-12",
+      "capacity": 181,
+      "bookings": 282,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.989,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 7,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17050.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-13",
+      "capacity": 181,
+      "bookings": 281,
+      "actual_shows_without_overbooking": 183,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.976,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 190,
+          "refused_rooms": 9,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16750.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-14",
+      "capacity": 181,
+      "bookings": 269,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.942,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-15",
+      "capacity": 181,
+      "bookings": 263,
+      "actual_shows_without_overbooking": 174,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.955,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "recommendation": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-16",
+      "capacity": 181,
+      "bookings": 252,
+      "actual_shows_without_overbooking": 163,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.35,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "recommendation": {
+          "shows": 163,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 18,
+          "net_gain": 16300.0
+        },
+        "fixed_k": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-17",
+      "capacity": 181,
+      "bookings": 280,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.968,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-18",
+      "capacity": 181,
+      "bookings": 286,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.998,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-19",
+      "capacity": 181,
+      "bookings": 279,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.943,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-20",
+      "capacity": 181,
+      "bookings": 282,
+      "actual_shows_without_overbooking": 174,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.945,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "recommendation": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "fixed_k": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-21",
+      "capacity": 181,
+      "bookings": 281,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.979,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-22",
+      "capacity": 181,
+      "bookings": 288,
+      "actual_shows_without_overbooking": 174,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.969,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "recommendation": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-23",
+      "capacity": 181,
+      "bookings": 279,
+      "actual_shows_without_overbooking": 169,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.808,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "recommendation": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "fixed_k": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-24",
+      "capacity": 181,
+      "bookings": 295,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.995,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "fixed_k": {
+          "shows": 189,
+          "refused_rooms": 8,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16900.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-25",
+      "capacity": 181,
+      "bookings": 291,
+      "actual_shows_without_overbooking": 177,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.944,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "recommendation": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        },
+        "fixed_k": {
+          "shows": 186,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17350.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-26",
+      "capacity": 181,
+      "bookings": 295,
+      "actual_shows_without_overbooking": 172,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.98,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "recommendation": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "fixed_k": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-27",
+      "capacity": 181,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 173,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.987,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 17300.0
+        },
+        "recommendation": {
+          "shows": 173,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 8,
+          "net_gain": 17300.0
+        },
+        "fixed_k": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-28",
+      "capacity": 181,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-29",
+      "capacity": 181,
+      "bookings": 294,
+      "actual_shows_without_overbooking": 169,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "recommendation": {
+          "shows": 169,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 12,
+          "net_gain": 16900.0
+        },
+        "fixed_k": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-30",
+      "capacity": 181,
+      "bookings": 274,
+      "actual_shows_without_overbooking": 171,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.92,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 171,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 17100.0
+        },
+        "recommendation": {
+          "shows": 171,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 10,
+          "net_gain": 17100.0
+        },
+        "fixed_k": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-07-31",
+      "capacity": 181,
+      "bookings": 270,
+      "actual_shows_without_overbooking": 159,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.392,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 15900.0
+        },
+        "recommendation": {
+          "shows": 159,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 22,
+          "net_gain": 15900.0
+        },
+        "fixed_k": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-01",
+      "capacity": 181,
+      "bookings": 306,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.996,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-02",
+      "capacity": 181,
+      "bookings": 308,
+      "actual_shows_without_overbooking": 183,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.996,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 187,
+          "refused_rooms": 6,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17200.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-03",
+      "capacity": 181,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.987,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-04",
+      "capacity": 181,
+      "bookings": 318,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-05",
+      "capacity": 181,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-06",
+      "capacity": 181,
+      "bookings": 301,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.992,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-07",
+      "capacity": 181,
+      "bookings": 322,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-08",
+      "capacity": 181,
+      "bookings": 307,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 1.0,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 7,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17050.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-09",
+      "capacity": 181,
+      "bookings": 305,
+      "actual_shows_without_overbooking": 178,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.999,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-10",
+      "capacity": 181,
+      "bookings": 296,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.978,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-11",
+      "capacity": 181,
+      "bookings": 285,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.951,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-12",
+      "capacity": 181,
+      "bookings": 283,
+      "actual_shows_without_overbooking": 178,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.92,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-13",
+      "capacity": 181,
+      "bookings": 276,
+      "actual_shows_without_overbooking": 170,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.582,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        },
+        "recommendation": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        },
+        "fixed_k": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-14",
+      "capacity": 181,
+      "bookings": 284,
+      "actual_shows_without_overbooking": 176,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.664,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "recommendation": {
+          "shows": 176,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 5,
+          "net_gain": 17600.0
+        },
+        "fixed_k": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-15",
+      "capacity": 181,
+      "bookings": 274,
+      "actual_shows_without_overbooking": 172,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.726,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "recommendation": {
+          "shows": 172,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 9,
+          "net_gain": 17200.0
+        },
+        "fixed_k": {
+          "shows": 178,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 3,
+          "net_gain": 17800.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-16",
+      "capacity": 181,
+      "bookings": 278,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.482,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-17",
+      "capacity": 181,
+      "bookings": 304,
+      "actual_shows_without_overbooking": 181,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.934,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "recommendation": {
+          "shows": 181,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 0,
+          "net_gain": 18100.0
+        },
+        "fixed_k": {
+          "shows": 186,
+          "refused_rooms": 5,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17350.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-18",
+      "capacity": 181,
+      "bookings": 310,
+      "actual_shows_without_overbooking": 184,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.975,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        },
+        "recommendation": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 7,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17050.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-19",
+      "capacity": 181,
+      "bookings": 315,
+      "actual_shows_without_overbooking": 184,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.992,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        },
+        "recommendation": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        },
+        "fixed_k": {
+          "shows": 193,
+          "refused_rooms": 12,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16300.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-20",
+      "capacity": 181,
+      "bookings": 309,
+      "actual_shows_without_overbooking": 180,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.971,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "recommendation": {
+          "shows": 180,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 1,
+          "net_gain": 18000.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-21",
+      "capacity": 181,
+      "bookings": 306,
+      "actual_shows_without_overbooking": 183,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.859,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 190,
+          "refused_rooms": 9,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16750.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-22",
+      "capacity": 181,
+      "bookings": 303,
+      "actual_shows_without_overbooking": 183,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.86,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "recommendation": {
+          "shows": 183,
+          "refused_rooms": 2,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17800.0
+        },
+        "fixed_k": {
+          "shows": 190,
+          "refused_rooms": 9,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 16750.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-23",
+      "capacity": 181,
+      "bookings": 291,
+      "actual_shows_without_overbooking": 182,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.616,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        },
+        "recommendation": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        },
+        "fixed_k": {
+          "shows": 188,
+          "refused_rooms": 7,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17050.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-24",
+      "capacity": 181,
+      "bookings": 286,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.54,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 185,
+          "refused_rooms": 4,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17500.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-25",
+      "capacity": 181,
+      "bookings": 278,
+      "actual_shows_without_overbooking": 179,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.619,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "recommendation": {
+          "shows": 179,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 2,
+          "net_gain": 17900.0
+        },
+        "fixed_k": {
+          "shows": 184,
+          "refused_rooms": 3,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17650.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-26",
+      "capacity": 181,
+      "bookings": 277,
+      "actual_shows_without_overbooking": 175,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.899,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "recommendation": {
+          "shows": 175,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 6,
+          "net_gain": 17500.0
+        },
+        "fixed_k": {
+          "shows": 182,
+          "refused_rooms": 1,
+          "refusal_night": 1,
+          "empty_rooms": 0,
+          "net_gain": 17950.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-27",
+      "capacity": 181,
+      "bookings": 274,
+      "actual_shows_without_overbooking": 170,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.868,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        },
+        "recommendation": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        },
+        "fixed_k": {
+          "shows": 177,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 4,
+          "net_gain": 17700.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-28",
+      "capacity": 181,
+      "bookings": 281,
+      "actual_shows_without_overbooking": 166,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.909,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "recommendation": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "fixed_k": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-29",
+      "capacity": 181,
+      "bookings": 278,
+      "actual_shows_without_overbooking": 166,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.895,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "recommendation": {
+          "shows": 166,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 15,
+          "net_gain": 16600.0
+        },
+        "fixed_k": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-30",
+      "capacity": 181,
+      "bookings": 270,
+      "actual_shows_without_overbooking": 167,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.77,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "recommendation": {
+          "shows": 167,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 14,
+          "net_gain": 16700.0
+        },
+        "fixed_k": {
+          "shows": 174,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 7,
+          "net_gain": 17400.0
+        }
+      }
+    },
+    {
+      "hotel": "Resort Hotel",
+      "date": "2017-08-31",
+      "capacity": 181,
+      "bookings": 261,
+      "actual_shows_without_overbooking": 165,
+      "recommended_extra": 0,
+      "fixed_extra": 10,
+      "predicted_refusal_risk_at_recommendation": 0.604,
+      "strategies": {
+        "no_overbooking": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        },
+        "recommendation": {
+          "shows": 165,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 16,
+          "net_gain": 16500.0
+        },
+        "fixed_k": {
+          "shows": 170,
+          "refused_rooms": 0,
+          "refusal_night": 0,
+          "empty_rooms": 11,
+          "net_gain": 17000.0
+        }
+      }
+    }
+  ]
+}

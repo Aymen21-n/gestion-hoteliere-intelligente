@@ -1,5 +1,6 @@
 {
   "protocolVersion": "v4",
+  "trainedAt": "2026-12-06T18:24:53.516433+00:00",
   "cvScores": {
     "baseline": {
       "foldAuc": [

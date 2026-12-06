@@ -1,5 +1,6 @@
 """Chargement unique du modèle et prédictions sans dépendance de persistance."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,17 @@ from app.ml.explain import explain_reservation
 class Predictor:
     """Expose l'inférence et les métadonnées du modèle entraîné."""
 
-    def __init__(self, model_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        model_path: str | Path | None = None,
+        metrics_path: str | Path | None = None,
+    ) -> None:
         self.model_path = Path(model_path) if model_path else settings.models_dir / "model.joblib"
+        self.metrics_path = (
+            Path(metrics_path)
+            if metrics_path
+            else Path(__file__).resolve().parents[2] / "reports" / "metrics_v4.json"
+        )
         self.artifact: dict[str, Any] | None = None
         if self.model_path.is_file():
             self.artifact = joblib.load(self.model_path)
@@ -48,9 +58,29 @@ class Predictor:
         if self.artifact is None:
             return {"available": False}
         metadata = self.artifact["metadata"]
+        with self.metrics_path.open(encoding="utf-8") as file:
+            metrics_report = json.load(file)
+        test_metrics = metrics_report["test"]["final"]
+        dataset_sizes = metrics_report["datasetSizes"]
+        total_rows = sum(
+            dataset_sizes[split] for split in ("train", "validation", "test")
+        )
+        split = {
+            name: {
+                "rows": dataset_sizes[name],
+                "percentage": round(dataset_sizes[name] / total_rows * 100, 2),
+            }
+            for name in ("train", "validation", "test")
+        }
         return {
             "version": metadata["version"],
-            "trainedAt": metadata["trained_at"],
+            "trainedAt": metrics_report["trainedAt"],
             "available": True,
-            "metrics": metadata["metrics"],
+            "metrics": {
+                "aucRoc": test_metrics["aucRoc"],
+                "aucPr": test_metrics["aucPr"],
+                "f1": test_metrics["f1"],
+                "brier": test_metrics["brier"],
+                "split": split,
+            },
         }

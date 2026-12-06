@@ -31,13 +31,6 @@ Placer `hotel_bookings.xlsx` dans `ai-service/data/`, puis lancer depuis ce doss
 python -m scripts.train_model
 ```
 
-Le protocole v4 découpe chronologiquement les réservations en train (70 %),
-validation (15 %) et test (15 %), sans répartir une même date d'arrivée entre
-plusieurs ensembles. Les hyperparamètres sont sélectionnés par quatre folds
-temporels dans le train uniquement. Le modèle est entraîné sur le train et sa
-calibration isotone est ajustée sur la validation ; le test est réservé à
-l'évaluation finale. Une analyse de sensibilité rapporte l'effet de variables
-potentiellement indisponibles au moment de la réservation.
 Le modèle utilise 22 variables explicatives, et les analyses de sensibilité ne servent pas à sélectionner le modèle.
 La variable `required_car_parking_spaces` est exclue car aucun des 7 290 séjours avec une place de parking demandée n'a été annulé.
 Ce champ n'est renseigné que pour les clients effectivement arrivés, ce qui en fait une fuite de cible.
@@ -45,6 +38,16 @@ Le modèle entraîné et ses métadonnées sont versionnés dans le dépôt dans
 `models/model.joblib`. Pour le réentraîner, depuis le dossier `ai-service`, lancer
 `python -m scripts.train_model`. Les métriques JSON et les graphiques sont écrits
 dans `reports/` et suivis par Git.
+
+## Modèle v4
+
+Le protocole v4 découpe chronologiquement les réservations en train (70 %),
+validation (15 %) et test (15 %), sans répartir une même date d'arrivée entre
+plusieurs ensembles. Les hyperparamètres sont sélectionnés par quatre folds
+temporels dans le train uniquement. Le modèle est entraîné sur le train et sa
+calibration isotone est ajustée sur la validation ; le test est réservé à
+l'évaluation finale. Aucun rééquilibrage n'a été retenu ; voir
+[l'étude de rééquilibrage v4](reports/balancing_v4.md).
 
 ## Prédire une réservation
 
@@ -105,7 +108,7 @@ Les paramètres sont configurables avec les variables d'environnement
 `AI_SERVICE_ROOM_REVENUE` (100) et `AI_SERVICE_RELOCATION_COST` (150).
 Les routes acceptent aussi des paramètres par requête.
 
-## Backtest de l'overbooking
+## Backtest overbooking v4
 
 Avec le modèle final dans `models/model.joblib` et les données locales, exécuter
 depuis `ai-service` :
@@ -114,12 +117,9 @@ depuis `ai-service` :
 python -m scripts.overbooking_backtest
 ```
 
-Le rapport couvre les nuits de janvier à août 2017. Comme aucune capacité
-historique n'est fournie, elle est estimée pour chaque hôtel au 90e percentile
-des présences réelles par nuit, arrondi à l'entier supérieur. Les annulations
-des réservations ajoutées sont simulées à partir de la probabilité moyenne du
-modèle par nuit. Les détails et hypothèses sont écrits dans
-`reports/overbooking_backtest.json` et `reports/overbooking_backtest.md`.
+Le backtest v4 évalue le test chronologique du 2 juin au 31 août 2017. Les
+hypothèses, comparaisons et résultats détaillés sont disponibles dans le
+[rapport de backtest overbooking v4](reports/overbooking_backtest_v4.md).
 
 ## Tests
 

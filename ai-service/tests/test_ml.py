@@ -1,5 +1,6 @@
 """Tests synthétiques du modèle, de ses explications et de l'API."""
 
+import json
 from datetime import date
 
 import joblib
@@ -240,6 +241,24 @@ def test_api_unavailable_and_loaded_model_info_and_prediction(tmp_path, monkeypa
         calibration_raw, target.iloc[120:]
     )
     artifact_path = tmp_path / "model.joblib"
+    metrics_path = tmp_path / "metrics_v4.json"
+    metrics_path.write_text(
+        json.dumps(
+            {
+                "trainedAt": "2026-01-02T00:00:00+00:00",
+                "datasetSizes": {"train": 70, "validation": 15, "test": 15},
+                "test": {
+                    "final": {
+                        "aucRoc": 0.81,
+                        "aucPr": 0.72,
+                        "f1": 0.61,
+                        "brier": 0.19,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     joblib.dump(
         {
             "pipeline": pipeline,
@@ -254,7 +273,7 @@ def test_api_unavailable_and_loaded_model_info_and_prediction(tmp_path, monkeypa
         },
         artifact_path,
     )
-    loaded_predictor = Predictor(artifact_path)
+    loaded_predictor = Predictor(artifact_path, metrics_path)
     monkeypatch.setattr("app.main.Predictor", lambda: loaded_predictor)
     with TestClient(app) as client:
         response = client.post("/predict", json=_reservation_payload())
@@ -267,7 +286,17 @@ def test_api_unavailable_and_loaded_model_info_and_prediction(tmp_path, monkeypa
         info = client.get("/model/info").json()
         assert info == {
             "version": "v1-test",
-            "trainedAt": "2026-01-01T00:00:00+00:00",
+            "trainedAt": "2026-01-02T00:00:00+00:00",
             "available": True,
-            "metrics": {"aucRoc": 0.8, "aucPr": 0.7, "f1": 0.6, "brier": 0.2},
+            "metrics": {
+                "aucRoc": 0.81,
+                "aucPr": 0.72,
+                "f1": 0.61,
+                "brier": 0.19,
+                "split": {
+                    "train": {"rows": 70, "percentage": 70.0},
+                    "validation": {"rows": 15, "percentage": 15.0},
+                    "test": {"rows": 15, "percentage": 15.0},
+                },
+            },
         }
