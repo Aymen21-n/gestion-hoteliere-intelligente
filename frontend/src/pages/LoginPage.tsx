@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/useAuth'
+import { Button, Input, ThemeToggle } from '@/components/ui'
 
 export default function LoginPage() {
   const { isAuthenticated, isLoading, login, role } = useAuth()
@@ -46,36 +48,75 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page">
-      <form className="login-form" onSubmit={handleSubmit}>
-        <h1>Connexion</h1>
-        <label htmlFor="username">Nom d'utilisateur</label>
-        <input
-          id="username"
-          type="text"
-          autoComplete="username"
-          required
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-        />
-        <label htmlFor="password">Mot de passe</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        {error && (
-          <p className="login-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Connexion…' : 'Se connecter'}
-        </button>
-      </form>
+    <main className="login-page" id="main-content">
+      <a className="skip-link" href="#login-form">Aller au formulaire de connexion</a>
+      <section className="login-visual" aria-label="L'élégance d'un séjour chez Maison Aurelia">
+        <div className="login-visual__art" aria-hidden="true">
+          <div className="login-visual__arch login-visual__arch--back" />
+          <div className="login-visual__arch login-visual__arch--front" />
+          <div className="login-visual__horizon" />
+          <div className="login-visual__plant login-visual__plant--one" />
+          <div className="login-visual__plant login-visual__plant--two" />
+          <span className="login-visual__sun" />
+        </div>
+        <NavBrand />
+        <div className="login-visual__copy">
+          <span className="login-eyebrow"><span /> L’ART DE RECEVOIR</span>
+          <h2>Le luxe discret<br />d’un séjour <em>inoubliable.</em></h2>
+          <p>Un lieu pensé pour le calme, le confort et les instants qui comptent.</p>
+        </div>
+        <p className="login-visual__caption">48°51’24.0”N &nbsp; 2°21’08.0”E <span>PARIS · FRANCE</span></p>
+      </section>
+      <section className="login-panel">
+        <div className="login-panel__top">
+          <NavBrand compact />
+          <ThemeToggle />
+        </div>
+        <div className="login-form-wrap">
+          <span className="login-form__icon"><KeyRound size={20} /></span>
+          <p className="login-eyebrow login-eyebrow--muted">ESPACE PERSONNEL</p>
+          <h1>Bienvenue <em>chez vous.</em></h1>
+          <p className="login-form__intro">Connectez-vous pour retrouver votre espace Maison Aurelia.</p>
+          <form className="login-form" id="login-form" onSubmit={handleSubmit}>
+            <Input
+              id="username"
+              label="Nom d'utilisateur"
+              type="text"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+            <Input
+              id="password"
+              label="Mot de passe"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            {error && <p className="login-error" role="alert">{error}</p>}
+            <Button type="submit" fullWidth disabled={isSubmitting}>
+              {isSubmitting ? 'Connexion…' : <>Accéder à mon espace <ArrowRight size={17} /></>}
+            </Button>
+          </form>
+          <p className="login-security"><ShieldCheck size={16} /> Votre espace est sécurisé et confidentiel.</p>
+        </div>
+        <footer className="login-panel__footer">
+          <span>© Maison Aurelia</span>
+          <span>Une attention, toujours.</span>
+        </footer>
+      </section>
     </main>
+  )
+}
+
+function NavBrand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`brand-lockup login-brand${compact ? ' login-brand--compact' : ''}`}>
+      <span className="brand-mark"><span /></span>
+      <span className="brand-name">Maison <em>Aurelia</em><small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
+    </div>
   )
 }
