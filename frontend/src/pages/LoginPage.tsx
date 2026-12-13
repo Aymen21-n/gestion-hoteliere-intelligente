@@ -1,13 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getStaffHomePath } from '@/auth/staffAccess'
 import { useAuth } from '@/auth/useAuth'
 import { Button, Input, ThemeToggle } from '@/components/ui'
 
+type LoginReturnLocation = {
+  pathname: string
+  search?: string
+  hash?: string
+}
+
+type LoginLocationState = {
+  from?: LoginReturnLocation
+}
+
 export default function LoginPage() {
   const { isAuthenticated, isLoading, login, role } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const returnLocation = (location.state as LoginLocationState | null)?.from
+  const clientReturnTo = returnLocation &&
+    (returnLocation.pathname === '/client' || returnLocation.pathname.startsWith('/client/'))
+    ? `${returnLocation.pathname}${returnLocation.search ?? ''}${returnLocation.hash ?? ''}`
+    : '/client'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -16,11 +32,11 @@ export default function LoginPage() {
   useEffect(() => {
     if (isAuthenticated && role) {
       navigate(
-        role === 'CLIENT' ? '/client' : getStaffHomePath(role),
+        role === 'CLIENT' ? clientReturnTo : getStaffHomePath(role),
         { replace: true },
       )
     }
-  }, [isAuthenticated, role, navigate])
+  }, [isAuthenticated, role, navigate, clientReturnTo])
 
   if (isLoading) {
     return <p role="status">Vérification de la session…</p>
@@ -39,7 +55,7 @@ export default function LoginPage() {
       const authenticatedRole = await login(username, password)
       navigate(
         authenticatedRole === 'CLIENT'
-          ? '/client'
+          ? clientReturnTo
           : getStaffHomePath(authenticatedRole),
         { replace: true },
       )

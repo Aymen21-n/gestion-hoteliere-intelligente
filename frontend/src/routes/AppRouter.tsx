@@ -13,6 +13,7 @@ import ClientRegistrationPage from '@/pages/ClientRegistrationPage'
 import ClientAvailabilityPage from '@/pages/client/AvailabilityPage'
 import ClientProfilePage from '@/pages/client/ProfilePage'
 import ClientReservationsPage from '@/pages/client/ReservationsPage'
+import ReservationDraftPage from '@/pages/client/ReservationDraftPage'
 import ClientsPage from '@/pages/staff/ClientsPage'
 import DashboardPage from '@/pages/staff/DashboardPage'
 import OverbookingPage from '@/pages/staff/OverbookingPage'
@@ -95,6 +96,7 @@ export default function AppRouter() {
       <Route element={<ProtectedRoute allowedRoles={['CLIENT']} />}>
         <Route path="/client" element={<ClientLayout />}>
           <Route index element={<ClientAvailabilityPage />} />
+          <Route path="reserver" element={<ReservationDraftPage />} />
           <Route path="mes-reservations" element={<ClientReservationsPage />} />
           <Route path="profil" element={<ClientProfilePage />} />
         </Route>
