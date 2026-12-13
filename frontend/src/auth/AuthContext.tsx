@@ -12,6 +12,8 @@ import { clearToken, getToken, setToken } from './tokenStorage'
 
 type User = components['schemas']['User']
 type Role = components['schemas']['Role']
+type LoginResponse = components['schemas']['LoginResponse']
+type ClientRegistrationRequest = components['schemas']['ClientRegistrationRequest']
 
 type AuthContextValue = {
   user: User | null
@@ -20,6 +22,7 @@ type AuthContextValue = {
   isAuthenticated: boolean
   isLoading: boolean
   login: (username: string, password: string) => Promise<Role>
+  registerClient: (registration: ClientRegistrationRequest) => Promise<Role>
   logout: () => void
 }
 
@@ -70,13 +73,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [logout])
 
-  const login = useCallback(async (username: string, password: string) => {
-    const response = await unwrap(
-      client.POST('/api/auth/login', {
-        body: { username, password },
-      }),
-    )
-
+  const establishSession = useCallback(async (response: LoginResponse) => {
     if (!response.accessToken) {
       throw new Error('La réponse de connexion ne contient pas de jeton.')
     }
@@ -103,6 +100,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return authenticatedUser.role
   }, [logout])
 
+  const login = useCallback(async (username: string, password: string) => {
+    const response = await unwrap(
+      client.POST('/api/auth/login', {
+        body: { username, password },
+      }),
+    )
+    return establishSession(response)
+  }, [establishSession])
+
+  const registerClient = useCallback(
+    async (registration: ClientRegistrationRequest) => {
+      const response = await unwrap(
+        client.POST('/api/auth/register-client', {
+          body: registration,
+        }),
+      )
+      return establishSession(response)
+    },
+    [establishSession],
+  )
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -111,9 +129,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated: Boolean(token && user),
       isLoading,
       login,
+      registerClient,
       logout,
     }),
-    [user, token, isLoading, login, logout],
+    [user, token, isLoading, login, registerClient, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

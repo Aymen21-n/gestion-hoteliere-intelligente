@@ -9,6 +9,7 @@ import {
 import ClientLayout from '@/layouts/ClientLayout'
 import StaffLayout from '@/layouts/StaffLayout'
 import LoginPage from '@/pages/LoginPage'
+import ClientRegistrationPage from '@/pages/ClientRegistrationPage'
 import ClientAvailabilityPage from '@/pages/client/AvailabilityPage'
 import ClientProfilePage from '@/pages/client/ProfilePage'
 import ClientReservationsPage from '@/pages/client/ReservationsPage'
@@ -62,6 +63,7 @@ export default function AppRouter() {
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<ClientRegistrationPage />} />
       <Route path="/403" element={<ForbiddenPage />} />
       <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
         <Route path="/staff" element={<StaffLayout />}>

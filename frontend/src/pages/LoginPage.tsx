@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getStaffHomePath } from '@/auth/staffAccess'
 import { useAuth } from '@/auth/useAuth'
 import { Button, Input, ThemeToggle } from '@/components/ui'
@@ -87,9 +87,10 @@ export default function LoginPage() {
           <form className="login-form" id="login-form" onSubmit={handleSubmit}>
             <Input
               id="username"
-              label="Nom d'utilisateur"
+              label="Nom d'utilisateur ou adresse e-mail"
               type="text"
               autoComplete="username"
+              hint="Les clients peuvent utiliser l'adresse e-mail de leur compte."
               required
               value={username}
               onChange={(event) => setUsername(event.target.value)}
@@ -108,6 +109,7 @@ export default function LoginPage() {
               {isSubmitting ? 'Connexion…' : <>Accéder à mon espace <ArrowRight size={17} /></>}
             </Button>
           </form>
+          <p>Pas encore de compte ? <Link to="/register">Créer un compte</Link></p>
           <p className="login-security"><ShieldCheck size={16} /> Votre espace est sécurisé et confidentiel.</p>
         </div>
         <footer className="login-panel__footer">
