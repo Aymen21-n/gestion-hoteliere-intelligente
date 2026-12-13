@@ -9,7 +9,6 @@ export type StaffPage =
   | 'overbooking'
   | 'simulation'
   | 'forecast'
-  | 'payments'
   | 'users'
 
 export const STAFF_PAGE_ACCESS: Record<
@@ -39,10 +38,6 @@ export const STAFF_PAGE_ACCESS: Record<
   },
   forecast: {
     path: '/staff/prevision',
-    roles: ['MANAGER', 'ADMIN'],
-  },
-  payments: {
-    path: '/staff/paiements',
     roles: ['MANAGER', 'ADMIN'],
   },
   users: {

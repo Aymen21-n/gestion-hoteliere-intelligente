@@ -16,7 +16,6 @@ import ClientReservationsPage from '@/pages/client/ReservationsPage'
 import ClientsPage from '@/pages/staff/ClientsPage'
 import DashboardPage from '@/pages/staff/DashboardPage'
 import OverbookingPage from '@/pages/staff/OverbookingPage'
-import PaymentsPage from '@/pages/staff/PaymentsPage'
 import ReservationsPage from '@/pages/staff/ReservationsPage'
 import RoomsPage from '@/pages/staff/RoomsPage'
 import SimulationPage from '@/pages/staff/SimulationPage'
@@ -87,9 +86,6 @@ export default function AppRouter() {
           </Route>
           <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.forecast.roles} />}>
             <Route path="prevision" element={<ForecastPage />} />
-          </Route>
-          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.payments.roles} />}>
-            <Route path="paiements" element={<PaymentsPage />} />
           </Route>
           <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.users.roles} />}>
             <Route path="utilisateurs" element={<UsersPage />} />

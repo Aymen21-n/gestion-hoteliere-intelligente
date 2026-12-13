@@ -6,7 +6,6 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   ChevronLeft,
-  CircleDollarSign,
   DoorOpen,
   LayoutDashboard,
   Menu,
@@ -38,7 +37,6 @@ const staffLinks: {
   { page: 'overbooking', label: 'Overbooking', icon: DoorOpen },
   { page: 'simulation', label: 'Simulation', icon: ChartNoAxesCombined },
   { page: 'forecast', label: 'Prévision', icon: ChartNoAxesCombined },
-  { page: 'payments', label: 'Paiements', icon: CircleDollarSign },
   { page: 'users', label: 'Utilisateurs', icon: UserRoundCog },
 ]
 

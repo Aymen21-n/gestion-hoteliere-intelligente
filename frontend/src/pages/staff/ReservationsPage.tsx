@@ -32,6 +32,14 @@ import {
   type ReservationStatus,
   type RiskLevel,
 } from '@/hooks/useReservations'
+import {
+  useCreateReservationInvoice,
+  useInvoicePdf,
+  usePaymentRefunds,
+  useRefundPayment,
+  useReservationInvoices,
+  useReservationPayments,
+} from '@/hooks/useReservationPayments'
 
 type Client = components['schemas']['Client']
 type Prediction = components['schemas']['Prediction']
@@ -41,6 +49,9 @@ type DepositType = components['schemas']['DepositType']
 type MarketSegment = components['schemas']['MarketSegment']
 type DistributionChannel = components['schemas']['DistributionChannel']
 type CustomerType = components['schemas']['CustomerType']
+type Payment = components['schemas']['Payment']
+type Refund = components['schemas']['Refund']
+type Invoice = components['schemas']['Invoice']
 
 const statuses: ReservationStatus[] = [
   'CONFIRMED',
@@ -179,6 +190,316 @@ function formatPrice(value?: number | null): string {
     style: 'currency',
     currency: 'EUR',
   }).format(value)
+}
+
+function formatMad(value?: number | null): string {
+  if (value === undefined || value === null) return '—'
+
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'MAD',
+  }).format(value)
+}
+
+function formatDateTime(value?: string): string {
+  if (!value) return '—'
+
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value))
+}
+
+function getPaymentStatus(status?: Payment['status']): {
+  label: string
+  tone: 'neutral' | 'success' | 'warning' | 'danger'
+} {
+  switch (status) {
+    case 'SUCCEEDED':
+      return { label: 'Réussi', tone: 'success' }
+    case 'PENDING':
+      return { label: 'En attente', tone: 'warning' }
+    case 'FAILED':
+      return { label: 'Échoué', tone: 'danger' }
+    case 'REFUNDED':
+      return { label: 'Remboursé', tone: 'neutral' }
+    case 'PARTIALLY_REFUNDED':
+      return { label: 'Partiellement remboursé', tone: 'warning' }
+    default:
+      return { label: 'Inconnu', tone: 'neutral' }
+  }
+}
+
+function getRefundStatus(status?: Refund['status']): {
+  label: string
+  tone: 'neutral' | 'success' | 'warning' | 'danger'
+} {
+  switch (status) {
+    case 'SUCCEEDED':
+      return { label: 'Réussi', tone: 'success' }
+    case 'PENDING':
+      return { label: 'En attente', tone: 'warning' }
+    case 'FAILED':
+      return { label: 'Échoué', tone: 'danger' }
+    default:
+      return { label: 'Inconnu', tone: 'neutral' }
+  }
+}
+
+function getInvoiceStatus(status?: Invoice['status']): {
+  label: string
+  tone: 'neutral' | 'success' | 'warning' | 'info'
+} {
+  switch (status) {
+    case 'ISSUED':
+      return { label: 'Émise', tone: 'info' }
+    case 'PAID':
+      return { label: 'Payée', tone: 'success' }
+    case 'CREDITED':
+      return { label: 'Créditée', tone: 'warning' }
+    default:
+      return { label: 'Inconnue', tone: 'neutral' }
+  }
+}
+
+function PaymentItem({
+  payment,
+  reservationId,
+  canManagePayments,
+}: {
+  payment: Payment
+  reservationId: number
+  canManagePayments: boolean
+}) {
+  const paymentId = payment.id
+  const refundsQuery = usePaymentRefunds(paymentId)
+  const refundPayment = useRefundPayment()
+  const [isRefundOpen, setIsRefundOpen] = useState(false)
+
+  function handleRefund(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (paymentId === undefined) return
+
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
+    if (!reason) return
+
+    refundPayment.mutate(
+      { paymentId, reservationId, reason },
+      { onSuccess: () => setIsRefundOpen(false) },
+    )
+  }
+
+  const status = getPaymentStatus(payment.status)
+
+  return (
+    <Card as="section">
+      <h4>Paiement #{payment.id ?? '—'}</h4>
+      <p><strong>Montant :</strong> {formatMad(payment.amount)}</p>
+      <p><strong>Moyen :</strong> {payment.method ?? '—'}</p>
+      <p><strong>Option :</strong> {payment.paymentOption === 'DEPOSIT' ? 'Acompte' : payment.paymentOption === 'FULL' ? 'Totalité' : '—'}</p>
+      <p><strong>Date :</strong> {formatDateTime(payment.createdAt)}</p>
+      <p><strong>Statut :</strong> <Badge tone={status.tone}>{status.label}</Badge></p>
+
+      <h5>Remboursements</h5>
+      {refundsQuery.isPending ? (
+        <p role="status">Chargement des remboursements…</p>
+      ) : refundsQuery.isError ? (
+        <div role="alert">
+          <p>{getErrorMessage(refundsQuery.error)}</p>
+          <Button variant="secondary" onClick={() => void refundsQuery.refetch()}>
+            Réessayer
+          </Button>
+        </div>
+      ) : refundsQuery.data.length === 0 ? (
+        <p>Aucun remboursement.</p>
+      ) : (
+        <ul>
+          {refundsQuery.data.map((refund) => {
+            const refundStatus = getRefundStatus(refund.status)
+            return (
+              <li key={refund.id ?? `${refund.createdAt}-${refund.amount}`}>
+                {formatMad(refund.amount)} — {refund.reason ?? 'Motif non renseigné'} —{' '}
+                <Badge tone={refundStatus.tone}>{refundStatus.label}</Badge>
+                {' — '}{formatDateTime(refund.createdAt)}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {canManagePayments &&
+        paymentId !== undefined &&
+        (payment.status === 'SUCCEEDED' || payment.status === 'PARTIALLY_REFUNDED') && (
+          <Button
+            variant="danger"
+            onClick={() => setIsRefundOpen(true)}
+            disabled={refundPayment.isPending}
+          >
+            Rembourser
+          </Button>
+        )}
+
+      {isRefundOpen && canManagePayments && (
+        <Dialog
+          open={isRefundOpen}
+          onClose={() => {
+            if (!refundPayment.isPending) setIsRefundOpen(false)
+          }}
+          title="Confirmer le remboursement"
+          description={`Montant du paiement concerné : ${formatMad(payment.amount)}. Le montant remboursable est calculé par l’API.`}
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setIsRefundOpen(false)}
+                disabled={refundPayment.isPending}
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                form={`refund-form-${paymentId}`}
+                variant="danger"
+                disabled={refundPayment.isPending}
+              >
+                {refundPayment.isPending ? 'Remboursement…' : 'Confirmer'}
+              </Button>
+            </>
+          }
+        >
+          <form id={`refund-form-${paymentId}`} onSubmit={handleRefund}>
+            <Input label="Motif du remboursement" name="reason" required autoFocus />
+            {refundPayment.error && (
+              <p role="alert">{getErrorMessage(refundPayment.error)}</p>
+            )}
+          </form>
+        </Dialog>
+      )}
+    </Card>
+  )
+}
+
+function ReservationPayments({
+  reservationId,
+  canManagePayments,
+}: {
+  reservationId: number
+  canManagePayments: boolean
+}) {
+  const paymentsQuery = useReservationPayments(reservationId)
+  const invoicesQuery = useReservationInvoices(reservationId)
+  const createInvoice = useCreateReservationInvoice()
+  const downloadInvoice = useInvoicePdf()
+  const payments = paymentsQuery.data ?? []
+  const invoices = invoicesQuery.data ?? []
+  const summary = payments[0]
+
+  function downloadPdf(invoice: Invoice) {
+    if (invoice.id === undefined) return
+
+    downloadInvoice.mutate(invoice.id, {
+      onSuccess: (pdf) => {
+        const url = URL.createObjectURL(pdf)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `${invoice.number ?? `facture-${invoice.id}`}.pdf`
+        document.body.append(link)
+        link.click()
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      },
+    })
+  }
+
+  return (
+    <>
+      <Card as="section">
+        <h3>Paiements</h3>
+        {paymentsQuery.isPending ? (
+          <p role="status">Chargement des paiements…</p>
+        ) : paymentsQuery.isError ? (
+          <div role="alert">
+            <p>{getErrorMessage(paymentsQuery.error)}</p>
+            <Button variant="secondary" onClick={() => void paymentsQuery.refetch()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p><strong>Total TTC :</strong> {formatMad(summary?.totalTtc)}</p>
+            <p><strong>Déjà payé :</strong> {formatMad(summary?.alreadyPaid)}</p>
+            <p><strong>Solde restant :</strong> {formatMad(summary?.remaining)}</p>
+            {payments.length === 0 ? (
+              <p>Aucun paiement enregistré pour cette réservation.</p>
+            ) : (
+              <div>
+                {payments.map((payment, index) => (
+                  <PaymentItem
+                    key={payment.id ?? `payment-${index}`}
+                    payment={payment}
+                    reservationId={reservationId}
+                    canManagePayments={canManagePayments}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      <Card as="section">
+        <h3>Factures</h3>
+        {invoicesQuery.isPending ? (
+          <p role="status">Chargement des factures…</p>
+        ) : invoicesQuery.isError ? (
+          <div role="alert">
+            <p>{getErrorMessage(invoicesQuery.error)}</p>
+            <Button variant="secondary" onClick={() => void invoicesQuery.refetch()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : (
+          <>
+            {invoices.length === 0 ? (
+              <p>Aucune facture pour cette réservation.</p>
+            ) : (
+              <ul>
+                {invoices.map((invoice, index) => {
+                  const status = getInvoiceStatus(invoice.status)
+                  return (
+                    <li key={invoice.id ?? `invoice-${index}`}>
+                      <strong>{invoice.number ?? `Facture #${invoice.id ?? '—'}`}</strong>
+                      {' — '}{formatMad(invoice.total)}
+                      {' — '}<Badge tone={status.tone}>{status.label}</Badge>
+                      {' — '}{formatDate(invoice.issueDate)}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => downloadPdf(invoice)}
+                        disabled={invoice.id === undefined || downloadInvoice.isPending}
+                      >
+                        Télécharger le PDF
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {canManagePayments && invoices.length === 0 && (
+              <Button
+                onClick={() => createInvoice.mutate(reservationId)}
+                disabled={createInvoice.isPending}
+              >
+                {createInvoice.isPending ? 'Génération…' : 'Générer une facture'}
+              </Button>
+            )}
+          </>
+        )}
+        {createInvoice.error && <p role="alert">{getErrorMessage(createInvoice.error)}</p>}
+        {downloadInvoice.error && <p role="alert">{getErrorMessage(downloadInvoice.error)}</p>}
+      </Card>
+    </>
+  )
 }
 
 function localDate(daysFromToday = 0): string {
@@ -847,6 +1168,12 @@ export default function ReservationsPage() {
               <p><strong>Tarif par nuit :</strong> {formatPrice(selectedDetails.nightlyRate)}</p>
               <p><strong>Total :</strong> {formatPrice(selectedDetails.totalPrice)}</p>
             </Card>
+            {canManageReservations && selectedDetails.id !== undefined && (
+              <ReservationPayments
+                reservationId={selectedDetails.id}
+                canManagePayments={canManageReservations}
+              />
+            )}
             <Card as="section">
               <h3>Score d’annulation</h3>
               <p><CancellationScore reservation={selectedDetails} /></p>
