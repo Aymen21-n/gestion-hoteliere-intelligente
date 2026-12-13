@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import type { LucideIcon } from 'lucide-react'
 import {
   BedDouble,
   CalendarDays,
@@ -11,22 +12,34 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  UserRoundCog,
   Users,
   X,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/useAuth'
+import {
+  canAccessStaffPage,
+  STAFF_PAGE_ACCESS,
+  type StaffPage,
+} from '@/auth/staffAccess'
 import { Avatar, Button, ThemeToggle } from '@/components/ui'
 
-const staffLinks = [
-  { to: '/staff', label: 'Vue d’ensemble', end: true, icon: LayoutDashboard },
-  { to: '/staff/reservations', label: 'Réservations', icon: CalendarDays },
-  { to: '/staff/chambres', label: 'Chambres', icon: BedDouble },
-  { to: '/staff/clients', label: 'Clients', icon: Users },
-  { to: '/staff/overbooking', label: 'Overbooking', icon: DoorOpen },
-  { to: '/staff/simulation', label: 'Simulation', icon: ChartNoAxesCombined },
-  { to: '/staff/prevision', label: 'Prévision', icon: ChartNoAxesCombined },
-  { to: '/staff/paiements', label: 'Paiements', icon: CircleDollarSign },
+const staffLinks: {
+  page: StaffPage
+  label: string
+  end?: boolean
+  icon: LucideIcon
+}[] = [
+  { page: 'dashboard', label: 'Vue d’ensemble', end: true, icon: LayoutDashboard },
+  { page: 'reservations', label: 'Réservations', icon: CalendarDays },
+  { page: 'rooms', label: 'Chambres', icon: BedDouble },
+  { page: 'clients', label: 'Clients', icon: Users },
+  { page: 'overbooking', label: 'Overbooking', icon: DoorOpen },
+  { page: 'simulation', label: 'Simulation', icon: ChartNoAxesCombined },
+  { page: 'forecast', label: 'Prévision', icon: ChartNoAxesCombined },
+  { page: 'payments', label: 'Paiements', icon: CircleDollarSign },
+  { page: 'users', label: 'Utilisateurs', icon: UserRoundCog },
 ]
 
 export default function StaffLayout() {
@@ -59,20 +72,24 @@ export default function StaffLayout() {
         </NavLink>
         <div className="staff-sidebar__section-label">ESPACE HÔTEL</div>
         <nav className="staff-navigation" aria-label="Navigation staff">
-          {staffLinks.map(({ to, label, end, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              aria-label={isCollapsed ? label : undefined}
-              title={isCollapsed ? label : undefined}
-              onClick={() => setIsMobileOpen(false)}
-              className={({ isActive }) => `staff-navigation__link${isActive ? ' active' : ''}`}
-            >
-              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+          {staffLinks.map(({ page, label, end, icon: Icon }) => {
+            if (!canAccessStaffPage(page, role)) return null
+
+            return (
+              <NavLink
+                key={page}
+                to={STAFF_PAGE_ACCESS[page].path}
+                end={end}
+                aria-label={isCollapsed ? label : undefined}
+                title={isCollapsed ? label : undefined}
+                onClick={() => setIsMobileOpen(false)}
+                className={({ isActive }) => `staff-navigation__link${isActive ? ' active' : ''}`}
+              >
+                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                <span>{label}</span>
+              </NavLink>
+            )
+          })}
         </nav>
         <div className="staff-sidebar__bottom">
           <div className="staff-sidebar__note">

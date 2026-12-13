@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { getStaffHomePath } from '@/auth/staffAccess'
 import { useAuth } from '@/auth/useAuth'
 import { Button, Input, ThemeToggle } from '@/components/ui'
 
@@ -14,7 +15,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated && role) {
-      navigate(role === 'CLIENT' ? '/client' : '/staff', { replace: true })
+      navigate(
+        role === 'CLIENT' ? '/client' : getStaffHomePath(role),
+        { replace: true },
+      )
     }
   }, [isAuthenticated, role, navigate])
 
@@ -33,9 +37,12 @@ export default function LoginPage() {
 
     try {
       const authenticatedRole = await login(username, password)
-      navigate(authenticatedRole === 'CLIENT' ? '/client' : '/staff', {
-        replace: true,
-      })
+      navigate(
+        authenticatedRole === 'CLIENT'
+          ? '/client'
+          : getStaffHomePath(authenticatedRole),
+        { replace: true },
+      )
     } catch (loginError) {
       setError(
         loginError instanceof Error

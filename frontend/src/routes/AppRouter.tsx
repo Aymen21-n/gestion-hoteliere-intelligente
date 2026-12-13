@@ -1,7 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
 import { useAuth } from '@/auth/useAuth'
-import type { components } from '@/api/schema'
+import {
+  getStaffHomePath,
+  STAFF_PAGE_ACCESS,
+  STAFF_ROLES,
+} from '@/auth/staffAccess'
 import ClientLayout from '@/layouts/ClientLayout'
 import StaffLayout from '@/layouts/StaffLayout'
 import LoginPage from '@/pages/LoginPage'
@@ -16,10 +20,7 @@ import ReservationsPage from '@/pages/staff/ReservationsPage'
 import RoomsPage from '@/pages/staff/RoomsPage'
 import SimulationPage from '@/pages/staff/SimulationPage'
 import ForecastPage from '@/pages/staff/ForecastPage'
-
-type Role = components['schemas']['Role']
-
-const staffRoles: Role[] = ['RECEPTIONIST', 'MANAGER', 'ADMIN']
+import UsersPage from '@/pages/staff/UsersPage'
 
 function HomeRedirect() {
   const { isAuthenticated, isLoading, role } = useAuth()
@@ -32,7 +33,12 @@ function HomeRedirect() {
     return <Navigate to="/login" replace />
   }
 
-  return <Navigate to={role === 'CLIENT' ? '/client' : '/staff'} replace />
+  return (
+    <Navigate
+      to={role === 'CLIENT' ? '/client' : getStaffHomePath(role)}
+      replace
+    />
+  )
 }
 
 function ForbiddenPage() {
@@ -57,16 +63,35 @@ export default function AppRouter() {
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<ForbiddenPage />} />
-      <Route element={<ProtectedRoute allowedRoles={staffRoles} />}>
+      <Route element={<ProtectedRoute allowedRoles={STAFF_ROLES} />}>
         <Route path="/staff" element={<StaffLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="reservations" element={<ReservationsPage />} />
-          <Route path="chambres" element={<RoomsPage />} />
-          <Route path="clients" element={<ClientsPage />} />
-          <Route path="overbooking" element={<OverbookingPage />} />
-          <Route path="simulation" element={<SimulationPage />} />
-          <Route path="prevision" element={<ForecastPage />} />
-          <Route path="paiements" element={<PaymentsPage />} />
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.dashboard.roles} />}>
+            <Route index element={<DashboardPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.reservations.roles} />}>
+            <Route path="reservations" element={<ReservationsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.rooms.roles} />}>
+            <Route path="chambres" element={<RoomsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.clients.roles} />}>
+            <Route path="clients" element={<ClientsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.overbooking.roles} />}>
+            <Route path="overbooking" element={<OverbookingPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.simulation.roles} />}>
+            <Route path="simulation" element={<SimulationPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.forecast.roles} />}>
+            <Route path="prevision" element={<ForecastPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.payments.roles} />}>
+            <Route path="paiements" element={<PaymentsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.users.roles} />}>
+            <Route path="utilisateurs" element={<UsersPage />} />
+          </Route>
         </Route>
       </Route>
       <Route element={<ProtectedRoute allowedRoles={['CLIENT']} />}>

@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import type { components } from '@/api/schema'
+import { getStaffHomePath } from './staffAccess'
 import { useAuth } from './useAuth'
 
 type Role = components['schemas']['Role']
@@ -21,7 +22,9 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }
 
   if (allowedRoles && (!role || !allowedRoles.includes(role))) {
-    return <Navigate to="/403" replace />
+    const destination =
+      role && role !== 'CLIENT' ? getStaffHomePath(role) : '/403'
+    return <Navigate to={destination} replace />
   }
 
   return <Outlet />

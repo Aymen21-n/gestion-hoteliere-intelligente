@@ -11,6 +11,10 @@ import {
   type DataTableColumn,
 } from '@/components/ui'
 import {
+  canAccessStaffPage,
+  hasMinimumStaffRole,
+} from '@/auth/staffAccess'
+import {
   CLIENTS_PAGE_SIZE,
   useClients,
   useCreateClient,
@@ -29,9 +33,8 @@ function getErrorMessage(error: unknown): string {
 
 export default function ClientsPage() {
   const { role } = useAuth()
-  const canEditClients =
-    role === 'RECEPTIONIST' || role === 'MANAGER' || role === 'ADMIN'
-  const canDeleteClients = role === 'MANAGER' || role === 'ADMIN'
+  const canEditClients = canAccessStaffPage('clients', role)
+  const canDeleteClients = hasMinimumStaffRole(role, 'MANAGER')
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [editingClient, setEditingClient] = useState<Client | null>(null)

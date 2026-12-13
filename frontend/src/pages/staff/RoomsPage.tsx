@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { hasMinimumStaffRole } from '@/auth/staffAccess'
 import { useAuth } from '@/auth/useAuth'
 import type { components } from '@/api/schema'
 import {
@@ -14,13 +15,19 @@ import {
 } from '@/components/ui'
 import {
   useCreateRoom,
+  useCreateRoomType,
   useDeleteRoom,
+  useDeleteRoomType,
   useRooms,
+  useRoomTypes,
   useUpdateRoom,
+  useUpdateRoomType,
   type RoomRequest,
+  type RoomTypeRequest,
 } from '@/hooks/useRooms'
 
 type Room = components['schemas']['Room']
+type RoomType = components['schemas']['RoomType']
 
 const roomStatuses: NonNullable<RoomRequest['status']>[] = [
   'AVAILABLE',
@@ -41,23 +48,101 @@ function getErrorMessage(error: unknown): string {
 
 export default function RoomsPage() {
   const { role } = useAuth()
-  const canManageRooms = role === 'MANAGER' || role === 'ADMIN'
+  const canManageRooms = hasMinimumStaffRole(role, 'MANAGER')
   const [page, setPage] = useState(0)
   const [editingRoom, setEditingRoom] = useState<Room | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingRoomType, setEditingRoomType] = useState<RoomType | null>(null)
+  const [isRoomTypeDialogOpen, setIsRoomTypeDialogOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const roomsQuery = useRooms(page)
+  const roomTypesQuery = useRoomTypes(canManageRooms)
   const createRoom = useCreateRoom()
   const updateRoom = useUpdateRoom()
   const deleteRoom = useDeleteRoom()
+  const createRoomType = useCreateRoomType()
+  const updateRoomType = useUpdateRoomType()
+  const deleteRoomType = useDeleteRoomType()
   const saveError = createRoom.error ?? updateRoom.error
-  const currentError = roomsQuery.error ?? deleteRoom.error ?? saveError
+  const roomTypeSaveError = createRoomType.error ?? updateRoomType.error
+  const currentError =
+    roomsQuery.error ??
+    deleteRoom.error ??
+    saveError ??
+    roomTypesQuery.error ??
+    deleteRoomType.error ??
+    roomTypeSaveError
 
   function openCreateDialog() {
     setEditingRoom(null)
     createRoom.reset()
     updateRoom.reset()
     setIsDialogOpen(true)
+  }
+
+  function openRoomTypeDialog() {
+    setEditingRoomType(null)
+    createRoomType.reset()
+    updateRoomType.reset()
+    setIsRoomTypeDialogOpen(true)
+  }
+
+  function closeRoomTypeDialog() {
+    if (isRoomTypeSaving) return
+    setIsRoomTypeDialogOpen(false)
+    setEditingRoomType(null)
+    createRoomType.reset()
+    updateRoomType.reset()
+  }
+
+  function handleRoomTypeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const roomType: RoomTypeRequest = {
+      code: String(formData.get('code') ?? '').trim(),
+      name: String(formData.get('name') ?? '').trim(),
+      maxGuests: Number(formData.get('maxGuests')),
+      baseRate: Number(formData.get('baseRate')),
+    }
+
+    if (
+      !roomType.code ||
+      !roomType.name ||
+      !Number.isInteger(roomType.maxGuests) ||
+      roomType.maxGuests < 1 ||
+      !Number.isFinite(roomType.baseRate) ||
+      roomType.baseRate < 0
+    ) {
+      return
+    }
+
+    if (editingRoomType?.id !== undefined) {
+      updateRoomType.mutate(
+        { id: editingRoomType.id, roomType },
+        { onSuccess: () => setEditingRoomType(null) },
+      )
+    } else {
+      createRoomType.mutate(
+        roomType,
+        {
+          onSuccess: () => {
+            const form = document.getElementById('room-type-form')
+            if (form instanceof HTMLFormElement) form.reset()
+          },
+        },
+      )
+    }
+  }
+
+  function handleDeleteRoomType(roomType: RoomType) {
+    if (
+      roomType.id === undefined ||
+      !window.confirm(`Supprimer le type de chambre ${roomType.name} ?`)
+    ) {
+      return
+    }
+
+    deleteRoomType.mutate(roomType.id)
   }
 
   function openEditDialog(room: Room) {
@@ -129,8 +214,14 @@ export default function RoomsPage() {
 
   const rooms = roomsQuery.data?.content ?? []
   const roomRows = rooms.map((room) => ({ ...room, actions: null }))
+  const roomTypeRows = (roomTypesQuery.data ?? []).map((roomType) => ({
+    ...roomType,
+    actions: null,
+  }))
   const totalPages = roomsQuery.data?.totalPages ?? 0
   const isSaving = createRoom.isPending || updateRoom.isPending
+  const isRoomTypeSaving =
+    createRoomType.isPending || updateRoomType.isPending
   const actionColumn: DataTableColumn<(typeof roomRows)[number]> = {
     key: 'actions',
     header: 'Actions',
@@ -182,6 +273,43 @@ export default function RoomsPage() {
       ? [actionColumn]
       : []),
   ]
+  const roomTypeActionColumn: DataTableColumn<(typeof roomTypeRows)[number]> = {
+    key: 'actions',
+    header: 'Actions',
+    render: (_value, roomType) => (
+      <>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setEditingRoomType(roomType)
+            createRoomType.reset()
+            updateRoomType.reset()
+          }}
+          disabled={roomType.id === undefined}
+          aria-label={`Modifier le type ${roomType.name}`}
+        >
+          Modifier
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={() => handleDeleteRoomType(roomType)}
+          disabled={roomType.id === undefined || deleteRoomType.isPending}
+          aria-label={`Supprimer le type ${roomType.name}`}
+        >
+          Supprimer
+        </Button>
+      </>
+    ),
+  }
+  const roomTypeColumns: DataTableColumn<(typeof roomTypeRows)[number]>[] = [
+    { key: 'code', header: 'Code', sortable: true },
+    { key: 'name', header: 'Nom', sortable: true },
+    { key: 'maxGuests', header: 'Capacité', sortable: true },
+    { key: 'baseRate', header: 'Tarif de base', sortable: true },
+    roomTypeActionColumn,
+  ]
 
   useEffect(() => {
     if (roomsQuery.data && page >= totalPages) {
@@ -200,7 +328,12 @@ export default function RoomsPage() {
         description="Consultez et gérez les chambres de l’établissement."
         actions={
           canManageRooms && (
-            <Button onClick={openCreateDialog}>Créer une chambre</Button>
+            <>
+              <Button onClick={openCreateDialog}>Créer une chambre</Button>
+              <Button variant="secondary" onClick={openRoomTypeDialog}>
+                Gérer les types de chambre
+              </Button>
+            </>
           )
         }
       />
@@ -323,6 +456,103 @@ export default function RoomsPage() {
                 </option>
               ))}
             </Select>
+          </form>
+        </Dialog>
+      )}
+
+      {isRoomTypeDialogOpen && canManageRooms && (
+        <Dialog
+          open={isRoomTypeDialogOpen}
+          onClose={closeRoomTypeDialog}
+          title="Types de chambre"
+          description="Créez, modifiez ou supprimez les types de chambre."
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={closeRoomTypeDialog}
+                disabled={isRoomTypeSaving}
+              >
+                Fermer
+              </Button>
+              <Button
+                type="submit"
+                form="room-type-form"
+                disabled={isRoomTypeSaving}
+              >
+                {isRoomTypeSaving ? 'Enregistrement…' : 'Enregistrer'}
+              </Button>
+            </>
+          }
+        >
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setEditingRoomType(null)
+              createRoomType.reset()
+              updateRoomType.reset()
+            }}
+          >
+            Nouveau type de chambre
+          </Button>
+          {roomTypesQuery.isError ? (
+            <Button
+              variant="secondary"
+              onClick={() => void roomTypesQuery.refetch()}
+            >
+              Réessayer
+            </Button>
+          ) : (
+            <DataTable
+              columns={roomTypeColumns}
+              data={roomTypeRows}
+              loading={roomTypesQuery.isPending}
+              pageSize={100}
+              rowKey={(roomType, index) =>
+                roomType.id ?? `${roomType.code}-${index}`
+              }
+              emptyMessage="Aucun type de chambre à afficher."
+              caption="Liste des types de chambre"
+            />
+          )}
+          <form
+            key={editingRoomType?.id ?? 'new'}
+            id="room-type-form"
+            onSubmit={handleRoomTypeSubmit}
+          >
+            <Input
+              label="Code"
+              name="code"
+              type="text"
+              required
+              defaultValue={editingRoomType?.code ?? ''}
+              autoFocus
+            />
+            <Input
+              label="Nom"
+              name="name"
+              type="text"
+              required
+              defaultValue={editingRoomType?.name ?? ''}
+            />
+            <Input
+              label="Nombre maximal de clients"
+              name="maxGuests"
+              type="number"
+              min="1"
+              step="1"
+              required
+              defaultValue={editingRoomType?.maxGuests ?? ''}
+            />
+            <Input
+              label="Tarif de base par nuit"
+              name="baseRate"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              defaultValue={editingRoomType?.baseRate ?? ''}
+            />
           </form>
         </Dialog>
       )}
