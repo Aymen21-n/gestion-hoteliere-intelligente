@@ -10,6 +10,38 @@ export type ClientPayment = components['schemas']['Payment']
 export type PaymentOption = components['schemas']['PaymentOption']
 export type ClientInvoice = components['schemas']['Invoice']
 
+export function useMyReservations() {
+  return useQuery({
+    queryKey: ['my-reservations'],
+    queryFn: () => unwrap(client.GET('/api/me/reservations')),
+  })
+}
+
+export function useCancelMyReservation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+      unwrap(
+        client.POST('/api/me/reservations/{id}/cancel', {
+          params: { path: { id } },
+          body: { reason },
+        }),
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-reservations'] })
+      queryClient.invalidateQueries({ queryKey: ['my-payments'] })
+    },
+  })
+}
+
+export function useMyPayments() {
+  return useQuery({
+    queryKey: ['my-payments'],
+    queryFn: () => unwrap(client.GET('/api/me/payments')),
+  })
+}
+
 export function useCreateMyReservation() {
   const queryClient = useQueryClient()
 
@@ -22,6 +54,8 @@ export function useCreateMyReservation() {
 }
 
 export function useCreateMyPayment() {
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: ({
       reservationId,
@@ -41,10 +75,16 @@ export function useCreateMyPayment() {
           body: { paymentOption },
         }),
       ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-payments'] })
+      queryClient.invalidateQueries({ queryKey: ['my-reservations'] })
+    },
   })
 }
 
 export function useConfirmMyPayment() {
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: ({
       paymentId,
@@ -59,6 +99,11 @@ export function useConfirmMyPayment() {
           body: { testCardNumber },
         }),
       ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-payments'] })
+      queryClient.invalidateQueries({ queryKey: ['my-reservations'] })
+      queryClient.invalidateQueries({ queryKey: ['my-invoices'] })
+    },
   })
 }
 
