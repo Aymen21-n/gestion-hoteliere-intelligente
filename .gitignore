@@ -15,3 +15,4 @@ ai-service/models/*
 !ai-service/models/model.joblib
 documentation/CONTEXT.md
 .github/copilot-instructions.md
+documentation/API-FRONTEND.md
