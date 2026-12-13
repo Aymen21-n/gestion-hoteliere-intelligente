@@ -51,19 +51,7 @@ public class OverbookingService {
                 properties.getRevenuePerRoom().doubleValue(), relocation, runs, properties.getSeed());
         Map<String, Object> response = ai.overbooking(aiRequest);
 
-        List<Map<String, Object>> curve = new ArrayList<>();
-        Object table = response.get("risk_table");
-        if (table instanceof List<?> rows) {
-            for (Object row : rows) {
-                if (row instanceof Map<?, ?> m) {
-                    Map<String, Object> point = new java.util.LinkedHashMap<>();
-                    point.put("extraBookings", numberValue(m, "k", 0).intValue());
-                    point.put("refusalRisk", numberValue(m, "refusal_risk", 0).doubleValue());
-                    point.put("expectedGain", numberValue(m, "expected_gain", 0).doubleValue());
-                    curve.add(point);
-                }
-            }
-        }
+        List<Map<String, Object>> curve = riskCurve(response);
         Number recommended = (Number) response.getOrDefault("recommended_extra", 0);
         Number refusal = riskAtCurve(curve, recommended.intValue());
         Map<String, Object> result = new java.util.LinkedHashMap<>();
@@ -95,29 +83,68 @@ public class OverbookingService {
         double relocation = request.relocationCost() != null ? request.relocationCost().doubleValue()
                 : properties.getRelocationCost().doubleValue();
         int runs = request.runs() != null ? request.runs() : properties.getNSimulations();
+        double threshold = request.riskThreshold() != null ? request.riskThreshold()
+                : properties.getRiskThreshold().doubleValue();
+        int maxExtra = Math.max(request.maxExtraBookings() != null ? request.maxExtraBookings() : 20, extra);
 
         AiDtos.SimulationRequestAi aiRequest = new AiDtos.SimulationRequestAi(
-                bookings, capacity, request.riskThreshold(), null, null,
+                bookings, capacity, threshold, null, maxExtra,
                 properties.getRevenuePerRoom().doubleValue(), relocation, runs, properties.getSeed(), extra);
         Map<String, Object> response = ai.simulate(aiRequest);
 
         double refusal = ((Number) response.getOrDefault("refusal_risk", 0)).doubleValue();
+        AiDtos.OverbookingRequestAi curveRequest = new AiDtos.OverbookingRequestAi(
+                bookings, capacity, threshold, null, maxExtra,
+                properties.getRevenuePerRoom().doubleValue(), relocation, runs, properties.getSeed());
+        List<Map<String, Object>> curve = riskCurve(ai.overbooking(curveRequest));
+        upsertRiskCurvePoint(curve, extra, refusal,
+                ((Number) response.getOrDefault("expected_gain", 0)).doubleValue());
+
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("date", request.date().toString());
         result.put("capacity", capacity);
         result.put("confirmedReservations", active.size());
         result.put("expectedCancellations", active.stream().mapToDouble(r -> cancellationProbability(r) * multiplier).sum());
         result.put("expectedShowUps", ((Number) response.getOrDefault("expected_shows", 0)).doubleValue());
-        result.put("riskThreshold", request.riskThreshold() != null ? request.riskThreshold() : properties.getRiskThreshold().doubleValue());
+        result.put("riskThreshold", threshold);
         result.put("recommendedExtraBookings", extra);
         result.put("refusalRiskAtRecommendation", refusal);
         result.put("expectedGain", ((Number) response.getOrDefault("expected_gain", 0)).doubleValue());
         result.put("modelVersion", "ai-service");
-        Map<String, Object> curvePoint = new LinkedHashMap<>();
-        curvePoint.put("extraBookings", extra); curvePoint.put("refusalRisk", refusal);
-        curvePoint.put("expectedGain", ((Number) response.getOrDefault("expected_gain", 0)).doubleValue());
-        result.put("riskCurve", List.of(curvePoint));
+        result.put("riskCurve", curve);
         return result;
+    }
+
+    private List<Map<String, Object>> riskCurve(Map<String, Object> response) {
+        List<Map<String, Object>> curve = new ArrayList<>();
+        Object table = response.get("risk_table");
+        if (table instanceof List<?> rows) {
+            for (Object row : rows) {
+                if (row instanceof Map<?, ?> m) {
+                    Map<String, Object> point = new LinkedHashMap<>();
+                    point.put("extraBookings", numberValue(m, "k", 0).intValue());
+                    point.put("refusalRisk", numberValue(m, "refusal_risk", 0).doubleValue());
+                    point.put("expectedGain", numberValue(m, "expected_gain", 0).doubleValue());
+                    curve.add(point);
+                }
+            }
+        }
+        return curve;
+    }
+
+    private void upsertRiskCurvePoint(List<Map<String, Object>> curve, int extra,
+                                      double refusalRisk, double expectedGain) {
+        Map<String, Object> point = curve.stream()
+                .filter(row -> ((Number) row.get("extraBookings")).intValue() == extra)
+                .findFirst()
+                .orElseGet(() -> {
+                    Map<String, Object> newPoint = new LinkedHashMap<>();
+                    newPoint.put("extraBookings", extra);
+                    curve.add(newPoint);
+                    return newPoint;
+                });
+        point.put("refusalRisk", refusalRisk);
+        point.put("expectedGain", expectedGain);
     }
 
     public List<Map<String, Object>> forecast(LocalDate from, int days, Long roomTypeId) {

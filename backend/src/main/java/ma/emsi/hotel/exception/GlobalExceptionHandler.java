@@ -71,6 +71,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Requête invalide", r, List.of());
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ApiError> illegalArgument(IllegalArgumentException e, HttpServletRequest r) {
+        return build(HttpStatus.BAD_REQUEST, e.getMessage(), r, List.of());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> integrity(DataIntegrityViolationException e, HttpServletRequest r) {
         log.warn("Violation d'intégrité", e);

@@ -20,7 +20,8 @@ public final class AiBusinessDtos {
                                      @Min(1000) @Max(100000) Integer runs) {}
 
     public record SimulationRequest(Long roomTypeId, @NotNull LocalDate date,
-                                    @DecimalMin("0") @DecimalMax("1") Double riskThreshold,
+                                    @DecimalMin(value = "0", inclusive = false)
+                                    @DecimalMax(value = "1", inclusive = false) Double riskThreshold,
                                     @DecimalMin("0") BigDecimal relocationCost,
                                     @Min(1) Integer maxExtraBookings,
                                     @Min(1000) @Max(100000) Integer runs,

@@ -667,7 +667,7 @@ paths:
   /api/simulations/overbooking:
     post:
       tags: [Overbooking]
-      summary: What-if Monte-Carlo simulation (same result shape as the recommendation)
+      summary: What-if Monte-Carlo simulation with a risk curve for the simulation parameters
       operationId: simulateOverbooking
       x-min-role: MANAGER
       requestBody:
@@ -1322,9 +1322,11 @@ components:
         expectedGain: { type: number, format: double }
         modelVersion: { type: string }
         riskCurve:
+          description: Refusal risk by number of extra bookings, calculated with the simulation capacity and cancellation probabilities; the selected scenario point matches refusalRiskAtRecommendation.
           type: array
           items:
             type: object
+            required: [extraBookings, refusalRisk]
             properties:
               extraBookings: { type: integer }
               refusalRisk: { type: number, format: double, description: P(guests present greater than capacity) }

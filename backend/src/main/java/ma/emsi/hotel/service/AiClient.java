@@ -8,6 +8,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 import java.util.Map;
@@ -79,6 +80,12 @@ public class AiClient {
             return response;
         } catch (AiUnavailableException e) {
             throw e;
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode().is4xxClientError()) {
+                log.warn("Réponse IA 4xx pour {} ({}): {}", path, e.getStatusCode().value(),
+                        e.getResponseBodyAsString());
+            }
+            throw new AiUnavailableException("Service IA indisponible ou réponse " + path + " invalide: " + e.getMessage());
         } catch (RestClientException | IllegalArgumentException e) {
             throw new AiUnavailableException("Service IA indisponible ou réponse " + path + " invalide: " + e.getMessage());
         }
@@ -93,4 +100,3 @@ public class AiClient {
                 && response.topFactors() != null;
     }
 }
-
