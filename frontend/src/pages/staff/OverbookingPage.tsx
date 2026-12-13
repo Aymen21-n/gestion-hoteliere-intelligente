@@ -1,3 +1,321 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { ApiRequestError } from '@/api'
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  ProgressBar,
+  Select,
+  Slider,
+} from '@/components/ui'
+import { useOverbookingRecommendation } from '@/hooks/useOverbooking'
+import { useRoomTypes } from '@/hooks/useRooms'
+
+const numberFormat = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+})
+const currencyFormat = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+})
+
+function getToday(): string {
+  const today = new Date()
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+  return today.toISOString().slice(0, 10)
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError && error.status === 503) {
+    return "Le service d'intelligence artificielle est indisponible pour le moment. Veuillez réessayer plus tard."
+  }
+  return error instanceof Error
+    ? error.message
+    : 'Une erreur est survenue. Veuillez réessayer.'
+}
+
+function RiskGauge({
+  risk,
+  threshold,
+}: {
+  risk: number
+  threshold: number
+}) {
+  const riskPercent = Math.min(1, Math.max(0, risk)) * 100
+  const [animatedRisk, setAnimatedRisk] = useState(0)
+
+  useEffect(() => {
+    setAnimatedRisk(riskPercent)
+  }, [riskPercent])
+
+  const riskColor =
+    risk > threshold ? 'var(--color-danger)' : 'var(--color-success)'
+
+  return (
+    <figure className="m-0 flex flex-col items-center">
+      <svg
+        className="w-full max-w-64 overflow-visible"
+        viewBox="0 0 200 118"
+        role="img"
+        aria-label={`Risque de refus : ${numberFormat.format(riskPercent)} %`}
+      >
+        <path
+          d="M 20 100 A 80 80 0 0 1 180 100"
+          fill="none"
+          pathLength="100"
+          stroke="var(--color-border)"
+          strokeLinecap="round"
+          strokeWidth="14"
+        />
+        <path
+          d="M 20 100 A 80 80 0 0 1 180 100"
+          fill="none"
+          pathLength="100"
+          stroke={riskColor}
+          strokeDasharray="100"
+          strokeDashoffset={100 - animatedRisk}
+          strokeLinecap="round"
+          strokeWidth="14"
+          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700 motion-safe:ease-out"
+        />
+        <text
+          x="100"
+          y="82"
+          textAnchor="middle"
+          fill="var(--color-text)"
+          className="font-sans text-2xl font-semibold"
+        >
+          {numberFormat.format(riskPercent)} %
+        </text>
+      </svg>
+      <figcaption className="-mt-2 text-sm text-[var(--color-text-muted)]">
+        Risque de refus à la recommandation
+      </figcaption>
+    </figure>
+  )
+}
+
 export default function OverbookingPage() {
-  return <h1>Overbooking</h1>
+  const [date, setDate] = useState(getToday)
+  const [roomTypeId, setRoomTypeId] = useState('')
+  const [riskThreshold, setRiskThreshold] = useState(0.1)
+  const [relocationCost, setRelocationCost] = useState('')
+  const [maxExtraBookings, setMaxExtraBookings] = useState('20')
+  const roomTypesQuery = useRoomTypes()
+  const recommendation = useOverbookingRecommendation()
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const request = {
+      date,
+      ...(roomTypeId ? { roomTypeId: Number(roomTypeId) } : {}),
+      riskThreshold,
+      relocationCost: Number(relocationCost),
+      maxExtraBookings: Number(maxExtraBookings),
+      runs: 10000,
+    }
+
+    recommendation.mutate(request)
+  }
+
+  const result = recommendation.data
+  const expectedShowUps = result?.expectedShowUps
+  const capacity = result?.capacity
+  const resultThreshold = result?.riskThreshold ?? riskThreshold
+
+  return (
+    <main className="space-y-6">
+      <PageHeader
+        eyebrow="Pilotage des risques"
+        title="Recommandation de surréservation"
+        description="Estimez le nombre de réservations supplémentaires en fonction du risque accepté."
+      />
+
+      <Card as="section" className="space-y-5">
+        <h2 className="text-xl">Paramètres de simulation</h2>
+        <form
+          className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-3"
+          onSubmit={handleSubmit}
+        >
+          <Input
+            type="date"
+            name="date"
+            label="Date d’arrivée"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            required
+          />
+
+          <Select
+            name="roomTypeId"
+            label="Type de chambre"
+            value={roomTypeId}
+            onChange={(event) => setRoomTypeId(event.target.value)}
+            disabled={roomTypesQuery.isLoading || roomTypesQuery.isError}
+          >
+            <option value="">Tous les types de chambre</option>
+            {roomTypesQuery.data?.map((roomType) =>
+              roomType.id === undefined ? null : (
+                <option key={roomType.id} value={roomType.id}>
+                  {roomType.name} ({roomType.code})
+                </option>
+              ),
+            )}
+          </Select>
+
+          <Input
+            type="number"
+            name="relocationCost"
+            label="Coût de relogement (€)"
+            min="0"
+            step="0.01"
+            value={relocationCost}
+            onChange={(event) => setRelocationCost(event.target.value)}
+            required
+          />
+
+          <Slider
+            name="riskThreshold"
+            label={`Seuil de risque accepté : ${numberFormat.format(riskThreshold * 100)} %`}
+            min="0.01"
+            max="1"
+            step="0.01"
+            value={riskThreshold}
+            onChange={(event) => setRiskThreshold(Number(event.target.value))}
+            hint="Risque maximal de refus pour les clients."
+          />
+
+          <Input
+            type="number"
+            name="maxExtraBookings"
+            label="Maximum de réservations en plus"
+            min="0"
+            step="1"
+            value={maxExtraBookings}
+            onChange={(event) => setMaxExtraBookings(event.target.value)}
+            required
+          />
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={recommendation.isPending || !date}
+          >
+            {recommendation.isPending
+              ? 'Calcul en cours…'
+              : 'Calculer la recommandation'}
+          </Button>
+        </form>
+
+        {roomTypesQuery.isLoading && (
+          <p role="status" className="text-sm text-[var(--color-text-muted)]">
+            Chargement des types de chambre…
+          </p>
+        )}
+        {roomTypesQuery.isError && (
+          <p role="alert" className="text-sm text-[var(--color-danger)]">
+            Impossible de charger les types de chambre. La simulation reste
+            disponible pour l’ensemble de l’hôtel.
+          </p>
+        )}
+        {recommendation.isPending && (
+          <p role="status" className="text-sm text-[var(--color-text-muted)]">
+            Analyse des réservations et calcul du risque…
+          </p>
+        )}
+        {recommendation.isError && (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-sm)] bg-[var(--color-danger-soft)] p-3 text-[var(--color-danger)]"
+          >
+            {getErrorMessage(recommendation.error)}
+          </p>
+        )}
+      </Card>
+
+      {result && (
+        <section aria-label="Résultat de la recommandation">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="m-0 text-2xl">Résultat de l’analyse</h2>
+            {result.modelVersion && (
+              <Badge tone="info">Modèle {result.modelVersion}</Badge>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <Card className="flex flex-col justify-center text-center">
+              <p className="mb-2 text-sm text-[var(--color-text-muted)]">
+                Réservations supplémentaires recommandées
+              </p>
+              <p
+                className="m-0 font-display text-6xl font-semibold text-[var(--color-primary)]"
+                aria-live="polite"
+              >
+                {result.recommendedExtraBookings ?? '—'}
+              </p>
+            </Card>
+
+            <Card className="flex items-center justify-center">
+              {result.refusalRiskAtRecommendation !== undefined ? (
+                <RiskGauge
+                  risk={result.refusalRiskAtRecommendation}
+                  threshold={resultThreshold}
+                />
+              ) : (
+                <p className="text-sm text-[var(--color-text-muted)]">
+                  Le risque de refus n’est pas disponible.
+                </p>
+              )}
+            </Card>
+
+            <Card className="flex flex-col justify-center">
+              <h3 className="mb-3 text-lg">Présence attendue / capacité</h3>
+              <p className="mb-3 text-3xl font-semibold">
+                {expectedShowUps === undefined
+                  ? '—'
+                  : numberFormat.format(expectedShowUps)}
+                <span className="text-lg font-normal text-[var(--color-text-muted)]">
+                  {' '}
+                  / {capacity === undefined ? '—' : numberFormat.format(capacity)}
+                </span>
+              </p>
+              <ProgressBar
+                label="Présence attendue par rapport à la capacité"
+                max={capacity && capacity > 0 ? capacity : 1}
+                value={expectedShowUps ?? 0}
+                tone={
+                  expectedShowUps !== undefined &&
+                  capacity !== undefined &&
+                  expectedShowUps > capacity
+                    ? 'danger'
+                    : 'neutral'
+                }
+              />
+            </Card>
+          </div>
+
+          <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="mb-1 text-sm text-[var(--color-text-muted)]">
+                Gain attendu
+              </p>
+              <p className="m-0 text-3xl font-semibold">
+                {result.expectedGain === undefined
+                  ? '—'
+                  : currencyFormat.format(result.expectedGain)}
+              </p>
+            </div>
+            {result.expectedCancellations !== undefined && (
+              <p className="m-0 text-sm text-[var(--color-text-muted)]">
+                Annulations attendues :{' '}
+                {numberFormat.format(result.expectedCancellations)}
+              </p>
+            )}
+          </Card>
+        </section>
+      )}
+    </main>
+  )
 }
