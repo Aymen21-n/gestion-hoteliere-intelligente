@@ -18,6 +18,7 @@ import {
 import { Card, PageHeader, Select, StatCard } from '@/components/ui'
 import { useKpiDistribution, useKpiSummary, useKpiTimeSeries } from '@/hooks/useKpis'
 import { useRoomTypes } from '@/hooks/useRooms'
+import { formatDashboardCategory } from './dashboardLabels'
 
 type DistributionKey = 'byChannel' | 'bySegment' | 'byRoomType'
 
@@ -86,6 +87,10 @@ function percentage(value: number) {
 
 function percentageFormatter(value: number) {
   return `${numberFormatter.format(percentage(value))} %`
+}
+
+function sharePercentage(value: number, total: number) {
+  return `${numberFormatter.format((value / total) * 100)} %`
 }
 
 function getChange(current?: number, previous?: number, isRate = false) {
@@ -221,17 +226,22 @@ function ChartTooltip({ currency = false, rate = false }: { currency?: boolean; 
 function ChartCard({
   title,
   description,
+  actions,
   children,
 }: {
   title: string
   description: string
+  actions?: ReactNode
   children: ReactNode
 }) {
   return (
     <Card as="section" className="min-w-0">
-      <div className="mb-5">
-        <h2 className="mb-1 text-lg">{title}</h2>
-        <p className="mb-0 text-sm text-[var(--color-text-muted)]">{description}</p>
+      <div className="mb-5 flex min-h-24 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="mb-1 text-lg">{title}</h2>
+          <p className="mb-0 text-sm text-[var(--color-text-muted)]">{description}</p>
+        </div>
+        {actions}
       </div>
       {children}
     </Card>
@@ -278,6 +288,7 @@ export default function DashboardPage() {
   const [distributionType, setDistributionType] = useState<DistributionKey>('byChannel')
   const ranges = useMemo(() => getDateRanges(periodDays), [periodDays])
   const granularity = periodDays <= 30 ? 'DAY' : periodDays <= 90 ? 'WEEK' : 'MONTH'
+  const cancellationGranularity = granularity === 'DAY' ? 'WEEK' : granularity
 
   const summaryQuery = useKpiSummary(ranges.from, ranges.to)
   const previousSummaryQuery = useKpiSummary(ranges.previousFrom, ranges.previousTo)
@@ -299,7 +310,7 @@ export default function DashboardPage() {
     'CANCELLATION_RATE',
     ranges.from,
     ranges.to,
-    granularity,
+    cancellationGranularity,
     roomType ? Number(roomType) : undefined,
   )
   const distributionQuery = useKpiDistribution(ranges.from, ranges.to)
@@ -352,6 +363,7 @@ export default function DashboardPage() {
   const distributionEntries = Object.entries(distributionData)
     .filter((entry): entry is [string, number] => typeof entry[1] === 'number' && entry[1] > 0)
     .map(([name, value]) => ({ name, value }))
+  const distributionTotal = distributionEntries.reduce((total, entry) => total + entry.value, 0)
 
   function chartData(points: typeof occupancyPoints) {
     return points.flatMap((point) =>
@@ -364,13 +376,6 @@ export default function DashboardPage() {
   const occupancyData = chartData(occupancyPoints)
   const revenueData = chartData(revenuePoints)
   const cancellationData = chartData(cancellationPoints)
-
-  function categoryLabel(name: string) {
-    return name
-      .replaceAll('_', ' ')
-      .toLocaleLowerCase('fr-FR')
-      .replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase('fr-FR'))
-  }
 
   return (
     <div>
@@ -451,7 +456,7 @@ export default function DashboardPage() {
             empty={occupancyData.length === 0}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={occupancyData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <AreaChart data={occupancyData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
                 <defs>
                   <linearGradient id="occupancy-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.35} />
@@ -463,7 +468,7 @@ export default function DashboardPage() {
                 <YAxis tickFormatter={percentageFormatter} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
                 <ChartTooltip rate />
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="value"
                   stroke="var(--color-accent)"
                   strokeWidth={2.5}
@@ -485,7 +490,7 @@ export default function DashboardPage() {
             empty={revenueData.length === 0}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={revenueData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <BarChart data={revenueData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
                 <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 4" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
                 <YAxis tickFormatter={(value: number) => numberFormatter.format(value)} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
@@ -510,13 +515,13 @@ export default function DashboardPage() {
             empty={cancellationData.length === 0}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={cancellationData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <LineChart data={cancellationData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
                 <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 4" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
                 <YAxis tickFormatter={percentageFormatter} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
                 <ChartTooltip rate />
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="value"
                   stroke="var(--color-danger)"
                   strokeWidth={2.5}
@@ -531,8 +536,10 @@ export default function DashboardPage() {
           </DashboardChart>
         </ChartCard>
 
-        <ChartCard title="Répartition des réservations" description="Part des réservations selon le critère choisi">
-          <div className="mb-3 max-w-xs">
+        <ChartCard
+          title="Répartition des réservations"
+          description="Part des réservations selon le critère choisi"
+          actions={
             <Select
               label="Répartition"
               name="dashboard-distribution"
@@ -543,43 +550,56 @@ export default function DashboardPage() {
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </Select>
-          </div>
+          }
+        >
           <DashboardChart
             loading={distributionQuery.isPending}
             error={distributionQuery.error}
             empty={distributionEntries.length === 0}
           >
             <div className="grid h-full grid-cols-1 items-center gap-4 sm:grid-cols-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={distributionEntries}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius="58%"
-                    outerRadius="82%"
-                    paddingAngle={3}
-                    isAnimationActive
-                    animationDuration={850}
-                    animationEasing="ease-out"
-                  >
-                    {distributionEntries.map((entry, index) => (
-                      <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      borderColor: 'var(--color-border)',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--color-surface)',
-                      color: 'var(--color-text)',
-                      boxShadow: 'var(--shadow-soft)',
-                    }}
-                    formatter={(value) => [numberFormatter.format(Number(value)), 'Réservations']}
-                    labelFormatter={(label) => categoryLabel(String(label))}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="relative h-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={distributionEntries}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius="58%"
+                      outerRadius="82%"
+                      paddingAngle={3}
+                      isAnimationActive
+                      animationDuration={850}
+                      animationEasing="ease-out"
+                    >
+                      {distributionEntries.map((entry, index) => (
+                        <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        borderColor: 'var(--color-border)',
+                        borderRadius: 'var(--radius-md)',
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text)',
+                        boxShadow: 'var(--shadow-soft)',
+                      }}
+                      formatter={(value) => [numberFormatter.format(Number(value)), 'Réservations']}
+                      labelFormatter={(label) => formatDashboardCategory(String(label))}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div
+                  className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+                >
+                  <strong className="text-xl text-[var(--color-text)]">
+                    {summaryQuery.data?.totalReservations === undefined
+                      ? '—'
+                      : numberFormatter.format(summaryQuery.data.totalReservations)}
+                  </strong>
+                  <span className="text-xs text-[var(--color-text-muted)]">réservations</span>
+                </div>
+              </div>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {distributionEntries.map((entry, index) => (
                   <li key={entry.name} className="flex items-center justify-between gap-3 text-sm">
@@ -589,9 +609,11 @@ export default function DashboardPage() {
                         style={{ backgroundColor: chartColors[index % chartColors.length] }}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{categoryLabel(entry.name)}</span>
+                      <span className="truncate">{formatDashboardCategory(entry.name)}</span>
                     </span>
-                    <strong className="shrink-0">{numberFormatter.format(entry.value)}</strong>
+                    <strong className="shrink-0">
+                      {numberFormatter.format(entry.value)} ({sharePercentage(entry.value, distributionTotal)})
+                    </strong>
                   </li>
                 ))}
               </ul>
