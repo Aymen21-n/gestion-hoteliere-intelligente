@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { ApiRequestError } from '@/api'
 import {
+  Avatar,
+  Badge,
   Button,
   Card,
   Input,
   PageHeader,
   Select,
-  Toast,
 } from '@/components/ui'
 import { countryOptions, getCountryName } from '@/constants/countries'
 import {
@@ -82,6 +84,7 @@ export default function ProfilePage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setToast(null)
     const nextErrors = validate(fields)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -109,7 +112,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         eyebrow="ESPACE CLIENT"
         title="Profil"
@@ -130,7 +133,23 @@ export default function ProfilePage() {
 
       {profileQuery.isSuccess && (
         <Card padding="lg">
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
+          <header className="mb-8 flex items-center gap-5">
+            <Avatar
+              name={`${fields.firstName} ${fields.lastName}`}
+              className="h-16 w-16 shrink-0 text-xl"
+            />
+            <div className="min-w-0">
+              <h2 className="m-0 text-xl font-semibold">
+                {[fields.firstName, fields.lastName].filter(Boolean).join(' ') || '—'}
+              </h2>
+              <p className="ui-page-header__description break-all">{fields.email || '—'}</p>
+            </div>
+          </header>
+          <form
+            className="grid grid-cols-1 gap-5 lg:grid-cols-2"
+            onSubmit={handleSubmit}
+            noValidate
+          >
             <Input
               id="profile-first-name"
               name="firstName"
@@ -142,6 +161,7 @@ export default function ProfilePage() {
               onChange={(event) => {
                 setFields((current) => ({ ...current, firstName: event.target.value }))
                 setErrors((current) => ({ ...current, firstName: undefined }))
+                setToast(null)
               }}
             />
             <Input
@@ -155,17 +175,8 @@ export default function ProfilePage() {
               onChange={(event) => {
                 setFields((current) => ({ ...current, lastName: event.target.value }))
                 setErrors((current) => ({ ...current, lastName: undefined }))
+                setToast(null)
               }}
-            />
-            <Input
-              id="profile-email"
-              name="email"
-              label="Adresse e-mail"
-              type="email"
-              autoComplete="email"
-              value={fields.email}
-              readOnly
-              hint="Cette adresse ne peut pas être modifiée."
             />
             <Input
               id="profile-phone"
@@ -179,6 +190,7 @@ export default function ProfilePage() {
               onChange={(event) => {
                 setFields((current) => ({ ...current, phone: event.target.value }))
                 setErrors((current) => ({ ...current, phone: undefined }))
+                setToast(null)
               }}
             />
             <Select
@@ -191,6 +203,7 @@ export default function ProfilePage() {
               onChange={(event) => {
                 setFields((current) => ({ ...current, country: event.target.value }))
                 setErrors((current) => ({ ...current, country: undefined }))
+                setToast(null)
               }}
             >
               <option value="" disabled>Sélectionnez votre pays</option>
@@ -205,26 +218,41 @@ export default function ProfilePage() {
               ))}
             </Select>
 
+            <Input
+              id="profile-email"
+              name="email"
+              label="Adresse e-mail"
+              type="email"
+              autoComplete="email"
+              value={fields.email}
+              readOnly
+              hint="Cette adresse ne peut pas être modifiée."
+              wrapperClassName="lg:col-span-2"
+            />
+
             {updateProfile.isError && (
-              <p role="alert" className="ui-field__error">
+              <p role="alert" className="ui-field__error m-0 lg:col-span-2">
                 {getErrorMessage(updateProfile.error)}
               </p>
             )}
 
-            <Button type="submit" size="lg" fullWidth disabled={updateProfile.isPending}>
-              {updateProfile.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}
-            </Button>
+            {toast && (
+              <p role="status" className="m-0 lg:col-span-2">
+                <Badge tone="success">{toast}</Badge>
+              </p>
+            )}
+
+            <div className="flex justify-end lg:col-span-2">
+              <Button type="submit" size="lg" disabled={updateProfile.isPending}>
+                {updateProfile.isPending && (
+                  <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
+                )}
+                {updateProfile.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}
+              </Button>
+            </div>
           </form>
         </Card>
       )}
-
-      {toast && (
-        <Toast
-          message={toast}
-          tone="success"
-          onClose={() => setToast(null)}
-        />
-      )}
-    </>
+    </div>
   )
 }

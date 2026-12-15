@@ -329,6 +329,35 @@
   padding: clamp(24px, 4vw, 48px) var(--space-page);
 }
 
+.client-main .workspace-content {
+  max-width: 72rem;
+}
+
+.client-main .ui-page-header {
+  margin-bottom: var(--space-8);
+}
+
+.reservation-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.reservation-card > .ui-card__content {
+  display: flex;
+  flex: 1;
+}
+
+.reservation-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.reservation-card__actions {
+  margin-top: auto;
+  padding-top: var(--space-6);
+}
+
 .page-transition {
   min-height: 100%;
 }

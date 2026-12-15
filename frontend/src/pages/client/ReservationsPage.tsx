@@ -1,13 +1,24 @@
-import { useRef, useState, type FormEvent } from 'react'
-import { Download, CreditCard, XCircle } from 'lucide-react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  AlertCircle,
+  ArrowRight,
+  CalendarDays,
+  CreditCard,
+  Download,
+  Moon,
+  XCircle,
+} from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ApiRequestError } from '@/api'
 import {
   Badge,
   Button,
   Card,
   Dialog,
+  EmptyState,
   Input,
   PageHeader,
+  Skeleton,
   Toast,
 } from '@/components/ui'
 import {
@@ -41,6 +52,32 @@ function formatDate(value: string | undefined) {
     month: 'short',
     year: 'numeric',
   }).format(date)
+}
+
+function parseDate(value: string | undefined) {
+  if (!value) return null
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function getNightCount(checkIn: string | undefined, checkOut: string | undefined) {
+  const start = parseDate(checkIn)
+  const end = parseDate(checkOut)
+  if (!start || !end || end < start) return null
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000)
+}
+
+function getPaymentStatus(
+  total: number | undefined,
+  paid: number,
+  remaining: number,
+) {
+  if (total === undefined) {
+    return { label: 'Paiement non communiqué', tone: 'neutral' as const }
+  }
+  if (remaining === 0) return { label: 'Payée', tone: 'success' as const }
+  if (paid > 0) return { label: 'Partiellement payée', tone: 'warning' as const }
+  return { label: 'À régler', tone: 'neutral' as const }
 }
 
 function getErrorMessage(error: unknown) {
@@ -225,83 +262,103 @@ export default function ReservationsPage() {
     })
   }
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="ESPACE CLIENT"
-        title="Mes réservations"
-        description="Consultez vos séjours, paiements, factures et annulations."
-      />
+  function renderReservationCards(items: ClientReservation[]) {
+    return (
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {items.map((reservation) => {
+          const status = reservationStatus(reservation)
+          const { paid, remaining } = getPaidAndRemaining(reservation)
+          const paymentStatus = payments.isPending
+            ? { label: 'Chargement du paiement', tone: 'neutral' as const }
+            : payments.isError
+              ? { label: 'Paiement indisponible', tone: 'neutral' as const }
+              : getPaymentStatus(reservation.totalPrice, paid, remaining)
+          const invoice = (invoices.data ?? []).find(
+            (item) => item.reservationId === reservation.id,
+          )
+          const nights = getNightCount(
+            reservation.checkInDate,
+            reservation.checkOutDate,
+          )
+          const canCancel = reservation.status === 'CONFIRMED'
+          const canPay = remaining > 0 && reservation.status === 'CONFIRMED'
 
-      {reservations.isPending && (
-        <Card padding="lg">
-          <p role="status">Chargement de vos réservations…</p>
-        </Card>
-      )}
+          return (
+            <Card
+              as="article"
+              padding="lg"
+              className="reservation-card"
+              key={reservation.id ?? reservation.reference}
+            >
+              <div className="reservation-card__body">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-sm">{reservation.reference ? `Réservation ${reservation.reference}` : 'Réservation'}</p>
+                    <h2 className="m-0 text-xl font-semibold">
+                      {reservation.roomTypeName ??
+                        reservation.roomTypeCode ??
+                        'Chambre'}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={status.tone}>{status.label}</Badge>
+                    <Badge tone={paymentStatus.tone}>{paymentStatus.label}</Badge>
+                  </div>
+                </div>
 
-      {reservations.isError && (
-        <Card padding="lg">
-          <p role="alert">{getErrorMessage(reservations.error)}</p>
-          <Button type="button" variant="secondary" onClick={() => void reservations.refetch()}>
-            Réessayer
-          </Button>
-        </Card>
-      )}
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1 text-sm">Dates du séjour</p>
+                    <p className="m-0 font-medium">
+                      {formatDate(reservation.checkInDate)} – {formatDate(reservation.checkOutDate)}
+                    </p>
+                    {nights !== null && (
+                      <p className="mt-1 flex items-center gap-1 text-sm">
+                        <Moon size={15} aria-hidden="true" />
+                        {nights} {nights === 1 ? 'nuit' : 'nuits'}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-1 text-sm">Type de chambre</p>
+                    <p className="m-0 font-medium">
+                      {reservation.roomTypeName ??
+                        reservation.roomTypeCode ??
+                        'Non communiqué'}
+                    </p>
+                  </div>
+                </div>
 
-      {reservations.isSuccess && reservations.data.length === 0 && (
-        <Card padding="lg">
-          <h2>Aucune réservation</h2>
-          <p>Votre espace ne contient encore aucun séjour.</p>
-        </Card>
-      )}
+                <div className="mt-6">
+                  <p className="mb-1 text-sm">Total du séjour</p>
+                  <p className="m-0 text-2xl font-semibold">
+                    {formatPrice(reservation.totalPrice)}
+                  </p>
+                </div>
 
-      {reservations.isSuccess && reservations.data.length > 0 && (
-        <section aria-label="Liste des réservations">
-          {reservations.data.map((reservation) => {
-            const status = reservationStatus(reservation)
-            const { paid, remaining } = getPaidAndRemaining(reservation)
-            const invoice = (invoices.data ?? []).find(
-              (item) => item.reservationId === reservation.id,
-            )
-            const canCancel =
-              reservation.status === 'CONFIRMED'
-            const canPay =
-              remaining > 0 &&
-              reservation.status === 'CONFIRMED'
-
-            return (
-              <Card as="article" padding="lg" key={reservation.id ?? reservation.reference}>
-                <header>
-                  <h2>{reservation.roomTypeName ?? 'Chambre'}</h2>
-                  <Badge tone={status.tone}>{status.label}</Badge>
-                </header>
-                <dl>
-                  <dt>Référence</dt>
-                  <dd>{reservation.reference ?? reservation.id ?? 'Non communiquée'}</dd>
-                  <dt>Dates</dt>
-                  <dd>
-                    Du {formatDate(reservation.checkInDate)} au {formatDate(reservation.checkOutDate)}
-                  </dd>
-                  <dt>Type de chambre</dt>
-                  <dd>
-                    {reservation.roomTypeName ??
-                      reservation.roomTypeCode ??
-                      'Non communiqué'}
-                  </dd>
-                  <dt>Montant payé</dt>
-                  <dd>{formatPrice(paid)}</dd>
-                  <dt>Solde restant</dt>
-                  <dd>{formatPrice(remaining)}</dd>
+                <dl className="mt-5 grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-sm">Montant payé</dt>
+                    <dd className="m-0 font-medium">{formatPrice(paid)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm">Solde restant</dt>
+                    <dd className="m-0 font-medium">{formatPrice(remaining)}</dd>
+                  </div>
                 </dl>
 
                 {payments.isError && (
-                  <p role="alert">{getErrorMessage(payments.error)}</p>
+                  <p role="alert" className="ui-field__error mt-4">
+                    {getErrorMessage(payments.error)}
+                  </p>
                 )}
                 {invoices.isError && (
-                  <p role="alert">{getErrorMessage(invoices.error)}</p>
+                  <p role="alert" className="ui-field__error mt-4">
+                    {getErrorMessage(invoices.error)}
+                  </p>
                 )}
 
-                <div>
+                <div className="reservation-card__actions flex flex-wrap gap-3">
                   {canPay && (
                     <Button type="button" onClick={() => openPayment(reservation)}>
                       <CreditCard size={17} />
@@ -333,10 +390,86 @@ export default function ReservationsPage() {
                     </Button>
                   )}
                 </div>
-              </Card>
-            )
-          })}
+              </div>
+            </Card>
+          )
+        })}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="ESPACE CLIENT"
+        title="Mes réservations"
+        description="Consultez vos séjours, paiements, factures et annulations."
+      />
+
+      {reservations.isPending && (
+        <section
+          className="grid grid-cols-1 gap-5 lg:grid-cols-2"
+          aria-label="Chargement des réservations"
+          aria-busy="true"
+        >
+          <p className="sr-only" role="status">Chargement de vos réservations…</p>
+          {[0, 1].map((item) => (
+            <Card padding="lg" key={item}>
+              <div className="grid gap-5">
+                <Skeleton width="55%" height={24} />
+                <Skeleton width="85%" />
+                <Skeleton width="40%" height={32} />
+                <Skeleton width="100%" height={42} variant="rect" />
+              </div>
+            </Card>
+          ))}
         </section>
+      )}
+
+      {reservations.isError && (
+        <Card padding="lg" className="mx-auto max-w-2xl">
+          <div className="flex items-start gap-4">
+            <AlertCircle size={24} aria-hidden="true" />
+            <div className="grid gap-4">
+              <div>
+                <h2 className="mb-2 mt-0">Vos réservations sont indisponibles</h2>
+                <p className="m-0" role="alert">{getErrorMessage(reservations.error)}</p>
+              </div>
+              <Button type="button" variant="secondary" onClick={() => void reservations.refetch()}>
+                Réessayer
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {reservations.isSuccess && reservations.data.length === 0 && (
+        <Card padding="lg" className="mx-auto max-w-2xl">
+          <div className="flex justify-center">
+            <EmptyState
+              title="Aucune réservation"
+              description="Recherchez une chambre pour trouver le séjour qui vous convient."
+              icon={<CalendarDays size={30} />}
+              action={
+                <Link
+                  to="/client"
+                  className="ui-button ui-button--primary ui-button--md"
+                >
+                  Rechercher une chambre
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              }
+            />
+          </div>
+        </Card>
+      )}
+
+      {reservations.isSuccess && reservations.data.length > 0 && (
+        <ReservationSections
+          reservations={reservations.data}
+          today={new Date()}
+          renderCards={renderReservationCards}
+        />
       )}
 
       <Dialog
@@ -437,5 +570,62 @@ export default function ReservationsPage() {
         />
       )}
     </>
+  )
+}
+
+function ReservationSections({
+  reservations,
+  today,
+  renderCards,
+}: {
+  reservations: ClientReservation[]
+  today: Date
+  renderCards: (items: ClientReservation[]) => ReactNode
+}) {
+  const todayAtMidnight = new Date(today)
+  todayAtMidnight.setHours(0, 0, 0, 0)
+  const groups: Record<'upcoming' | 'current' | 'past' | 'other', ClientReservation[]> = {
+    upcoming: [],
+    current: [],
+    past: [],
+    other: [],
+  }
+
+  reservations.forEach((reservation) => {
+    const checkIn = parseDate(reservation.checkInDate)
+    const checkOut = parseDate(reservation.checkOutDate)
+    if (checkIn && checkIn > todayAtMidnight) {
+      groups.upcoming.push(reservation)
+    } else if (checkOut && checkOut < todayAtMidnight) {
+      groups.past.push(reservation)
+    } else if (checkIn && checkOut) {
+      groups.current.push(reservation)
+    } else {
+      groups.other.push(reservation)
+    }
+  })
+
+  return (
+    <section className="grid gap-8" aria-label="Liste des réservations">
+      {groups.other.length > 0 && renderCards(groups.other)}
+      {groups.upcoming.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="upcoming-reservations">
+          <h2 className="m-0 text-xl font-semibold" id="upcoming-reservations">À venir</h2>
+          {renderCards(groups.upcoming)}
+        </section>
+      )}
+      {groups.current.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="current-reservations">
+          <h2 className="m-0 text-xl font-semibold" id="current-reservations">En cours</h2>
+          {renderCards(groups.current)}
+        </section>
+      )}
+      {groups.past.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="past-reservations">
+          <h2 className="m-0 text-xl font-semibold" id="past-reservations">Passées</h2>
+          {renderCards(groups.past)}
+        </section>
+      )}
+    </section>
   )
 }
