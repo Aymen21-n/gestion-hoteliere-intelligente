@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiRequestError } from '@/api'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -19,10 +20,7 @@ import { useRoomTypes } from '@/hooks/useRooms'
 const numberFormat = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
 })
-const currencyFormat = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-})
+const currencyFormat = (value: number) => formatCurrency(value)
 
 function getToday(): string {
   const today = new Date()
@@ -289,7 +287,7 @@ export default function OverbookingPage() {
               value={
                 result.expectedGain === undefined
                   ? '—'
-                  : currencyFormat.format(result.expectedGain)
+                  : currencyFormat(result.expectedGain)
               }
               detail={
                 result.expectedCancellations === undefined

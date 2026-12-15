@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { AlertCircle, ArrowRight, BedDouble, Search, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -36,10 +37,7 @@ function nextDate(value: string) {
 
 function formatPrice(value: number | undefined) {
   if (value === undefined) return 'Non communiqué'
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(value)
+  return formatCurrency(value)
 }
 
 function getNights(checkIn: string, checkOut: string) {

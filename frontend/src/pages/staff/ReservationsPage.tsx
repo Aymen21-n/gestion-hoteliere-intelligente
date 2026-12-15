@@ -3,6 +3,7 @@ import { useAuth } from '@/auth/useAuth'
 import { ApiRequestError } from '@/api'
 import type { components } from '@/api/schema'
 import { getCountryName } from '@/constants/countries'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -189,20 +190,12 @@ function formatDate(value?: string): string {
 
 function formatPrice(value?: number | null): string {
   if (value === undefined || value === null) return '—'
-
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(value)
+  return formatCurrency(value)
 }
 
-function formatMad(value?: number | null): string {
+function formatPaymentAmount(value?: number | null, currency?: string | null): string {
   if (value === undefined || value === null) return '—'
-
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'MAD',
-  }).format(value)
+  return formatCurrency(value, currency)
 }
 
 function formatDateTime(value?: string): string {
@@ -305,7 +298,7 @@ function PaymentItem({
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-        <div><dt className="text-[var(--color-text-muted)]">Montant</dt><dd className="m-0 font-medium">{formatMad(payment.amount)}</dd></div>
+        <div><dt className="text-[var(--color-text-muted)]">Montant</dt><dd className="m-0 font-medium">{formatPaymentAmount(payment.amount, payment.currency)}</dd></div>
         <div><dt className="text-[var(--color-text-muted)]">Moyen</dt><dd className="m-0 font-medium">{payment.method ?? '—'}</dd></div>
         <div><dt className="text-[var(--color-text-muted)]">Option</dt><dd className="m-0 font-medium">{payment.paymentOption === 'DEPOSIT' ? 'Acompte' : payment.paymentOption === 'FULL' ? 'Totalité' : '—'}</dd></div>
       </dl>
@@ -341,7 +334,7 @@ function PaymentItem({
             const refundStatus = getRefundStatus(refund.status)
             return (
               <li key={refund.id ?? `${refund.createdAt}-${refund.amount}`}>
-                {formatMad(refund.amount)} — {refund.reason ?? 'Motif non renseigné'} —{' '}
+                {formatPaymentAmount(refund.amount, payment.currency)} — {refund.reason ?? 'Motif non renseigné'} —{' '}
                 <Badge tone={refundStatus.tone}>{refundStatus.label}</Badge>
                 {' — '}{formatDateTime(refund.createdAt)}
               </li>
@@ -372,7 +365,7 @@ function PaymentItem({
             if (!refundPayment.isPending) setIsRefundOpen(false)
           }}
           title="Confirmer le remboursement"
-          description={`Montant du paiement concerné : ${formatMad(payment.amount)}. Le montant remboursable est calculé par l’API.`}
+          description={`Montant du paiement concerné : ${formatPaymentAmount(payment.amount, payment.currency)}. Le montant remboursable est calculé par l’API.`}
           footer={
             <>
               <Button
@@ -463,9 +456,9 @@ function ReservationPayments({
           </div>
         ) : (
           <>
-            <p><strong>Total TTC :</strong> {formatMad(summary?.totalTtc)}</p>
-            <p><strong>Déjà payé :</strong> {formatMad(summary?.alreadyPaid)}</p>
-            <p><strong>Solde restant :</strong> {formatMad(summary?.remaining)}</p>
+            <p><strong>Total TTC :</strong> {formatPaymentAmount(summary?.totalTtc, payments[0]?.currency)}</p>
+            <p><strong>Déjà payé :</strong> {formatPaymentAmount(summary?.alreadyPaid, payments[0]?.currency)}</p>
+            <p><strong>Solde restant :</strong> {formatPaymentAmount(summary?.remaining, payments[0]?.currency)}</p>
             {payments.length === 0 ? (
               <EmptyState title="Aucun paiement" description="Aucun paiement n’est enregistré pour cette réservation." />
             ) : (
@@ -514,7 +507,7 @@ function ReservationPayments({
                   return (
                     <li key={invoice.id ?? `invoice-${index}`}>
                       <strong>{invoice.number ?? `Facture #${invoice.id ?? '—'}`}</strong>
-                      {' — '}{formatMad(invoice.total)}
+                      {' — '}{formatPaymentAmount(invoice.total, payments[0]?.currency)}
                       {' — '}<Badge tone={status.tone}>{status.label}</Badge>
                       {' — '}{formatDate(invoice.issueDate)}
                       <Button

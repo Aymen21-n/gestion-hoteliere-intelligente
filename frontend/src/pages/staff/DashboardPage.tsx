@@ -33,6 +33,7 @@ import {
   StatCard,
   chartTheme,
 } from '@/components/ui'
+import { formatCurrency } from '@/lib/formatCurrency'
 import { useKpiDistribution, useKpiSummary, useKpiTimeSeries } from '@/hooks/useKpis'
 import { useRoomTypes } from '@/hooks/useRooms'
 import { formatDashboardCategory } from './dashboardLabels'
@@ -52,17 +53,6 @@ const distributionOptions: { value: DistributionKey; label: string }[] = [
   { value: 'byRoomType', label: 'Type de chambre' },
 ]
 
-const currencyFormatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-})
-const adrFormatter = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
 const numberFormatter = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
 })
@@ -237,7 +227,7 @@ function ChartTooltip({ currency = false, rate = false }: { currency?: boolean; 
       formatter={(value) => {
         const numericValue = Number(value)
         const formatted = currency
-          ? currencyFormatter.format(numericValue)
+          ? formatCurrency(numericValue, undefined, { maximumFractionDigits: 0 })
           : rate
             ? percentageFormatter(numericValue)
             : numberFormatter.format(numericValue)
@@ -382,14 +372,19 @@ export default function DashboardPage() {
     {
       label: 'Revenu',
       value: revenue,
-      formatter: (value) => currencyFormatter.format(value),
+      formatter: (value) =>
+        formatCurrency(value, undefined, { maximumFractionDigits: 0 }),
       previous: previousSummaryQuery.data?.revenue,
       icon: <Banknote size={18} strokeWidth={1.7} />,
     },
     {
       label: 'ADR',
       value: adr,
-      formatter: (value) => adrFormatter.format(value),
+      formatter: (value) =>
+        formatCurrency(value, undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }),
       previous: previousSummaryQuery.data?.adr,
       icon: <Tags size={18} strokeWidth={1.7} />,
     },

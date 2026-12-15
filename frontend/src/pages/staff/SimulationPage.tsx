@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts'
 import { ApiRequestError } from '@/api'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Button,
   Card,
@@ -41,11 +42,8 @@ const numberFormat = new Intl.NumberFormat('fr-FR', {
 const integerFormat = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 0,
 })
-const currencyFormat = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 2,
-})
+const currencyFormat = (value: number) =>
+  formatCurrency(value, undefined, { maximumFractionDigits: 2 })
 
 function getToday(): string {
   const today = new Date()
@@ -431,12 +429,12 @@ export default function SimulationPage() {
             />
             <StatCard
               label="Gain attendu"
-              value={simulatedGain === undefined ? '—' : currencyFormat.format(simulatedGain)}
+              value={simulatedGain === undefined ? '—' : currencyFormat(simulatedGain)}
               detail={
                 <Comparison
                   current={simulatedGain}
                   reference={baselineGain}
-                  formatter={currencyFormat.format}
+                  formatter={currencyFormat}
                 />
               }
             />

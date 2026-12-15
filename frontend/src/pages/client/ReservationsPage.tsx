@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ApiRequestError } from '@/api'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -35,12 +36,9 @@ import {
   type PaymentOption,
 } from '@/hooks/useClientBooking'
 
-function formatPrice(value: number | undefined, currency = 'MAD') {
+function formatPrice(value: number | undefined, currency?: string | null) {
   if (value === undefined) return 'Non communiqué'
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency,
-  }).format(value)
+  return formatCurrency(value, currency)
 }
 
 function formatDate(value: string | undefined) {
@@ -139,20 +137,31 @@ export default function ReservationsPage() {
   const [gatewayError, setGatewayError] = useState('')
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'danger' } | null>(null)
 
-  function getPaidAndRemaining(reservation: ClientReservation) {
-    const total = reservation.totalPrice ?? 0
-    const confirmedPayments = (payments.data ?? []).filter(
+  function getPaidAndRemaining(
+    reservation: ClientReservation,
+    invoice?: ClientInvoice,
+  ) {
+    const reservationPayments = (payments.data ?? []).filter(
       (item) =>
-        item.reservationId === reservation.id &&
-        (item.status === 'SUCCEEDED' || item.status === 'PARTIALLY_REFUNDED'),
+        item.reservationId === reservation.id,
     )
-    const paid = confirmedPayments.reduce(
+    const payment = reservationPayments[0]
+    const confirmedPayments = reservationPayments.filter(
+      (item) => item.status === 'SUCCEEDED' || item.status === 'PARTIALLY_REFUNDED',
+    )
+    const paid = payment?.alreadyPaid ?? confirmedPayments.reduce(
       (sum, item) => sum + (item.amount ?? 0),
       0,
     )
+    const total =
+      payment?.totalTtc ?? invoice?.total ?? reservation.totalPrice
     return {
       paid,
-      remaining: Math.max(total - paid, 0),
+      total,
+      totalTtc: payment?.totalTtc !== undefined || invoice?.total !== undefined,
+      currency: payment?.currency,
+      remaining:
+        payment?.remaining ?? Math.max((total ?? 0) - paid, 0),
     }
   }
 
@@ -267,15 +276,16 @@ export default function ReservationsPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {items.map((reservation) => {
           const status = reservationStatus(reservation)
-          const { paid, remaining } = getPaidAndRemaining(reservation)
+          const invoice = (invoices.data ?? []).find(
+            (item) => item.reservationId === reservation.id,
+          )
+          const { paid, remaining, total, totalTtc, currency } =
+            getPaidAndRemaining(reservation, invoice)
           const paymentStatus = payments.isPending
             ? { label: 'Chargement du paiement', tone: 'neutral' as const }
             : payments.isError
               ? { label: 'Paiement indisponible', tone: 'neutral' as const }
-              : getPaymentStatus(reservation.totalPrice, paid, remaining)
-          const invoice = (invoices.data ?? []).find(
-            (item) => item.reservationId === reservation.id,
-          )
+              : getPaymentStatus(total, paid, remaining)
           const nights = getNightCount(
             reservation.checkInDate,
             reservation.checkOutDate,
@@ -329,23 +339,52 @@ export default function ReservationsPage() {
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <p className="mb-1 text-sm">Total du séjour</p>
-                  <p className="m-0 text-2xl font-semibold">
-                    {formatPrice(reservation.totalPrice)}
-                  </p>
-                </div>
-
-                <dl className="mt-5 grid grid-cols-2 gap-3">
-                  <div>
-                    <dt className="text-sm">Montant payé</dt>
-                    <dd className="m-0 font-medium">{formatPrice(paid)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm">Solde restant</dt>
-                    <dd className="m-0 font-medium">{formatPrice(remaining)}</dd>
-                  </div>
+                <dl className="mt-6">
+                  {invoice?.subtotal !== undefined &&
+                  invoice.vatAmount !== undefined &&
+                  invoice.touristTaxAmount !== undefined &&
+                  invoice.total !== undefined ? (
+                    <>
+                      <dt className="mb-1 text-sm">Séjour hors taxes</dt>
+                      <dd className="m-0 font-medium">
+                        {formatPrice(invoice.subtotal, currency)}
+                      </dd>
+                      <dt className="mb-1 mt-3 text-sm">Taxes et frais</dt>
+                      <dd className="m-0 font-medium">
+                        TVA : {formatPrice(invoice.vatAmount, currency)}
+                        {' · '}
+                        Taxe de séjour :{' '}
+                        {formatPrice(invoice.touristTaxAmount, currency)}
+                      </dd>
+                      <dt className="mb-1 mt-3 text-sm">Total TTC</dt>
+                      <dd className="m-0 text-2xl font-semibold">
+                        {formatPrice(invoice.total, currency)}
+                      </dd>
+                    </>
+                  ) : (
+                    <>
+                      <dt className="mb-1 text-sm">
+                        {totalTtc ? 'Total TTC' : 'Séjour hors taxes'}
+                      </dt>
+                      <dd className="m-0 text-2xl font-semibold">
+                        {formatPrice(total, currency)}
+                      </dd>
+                    </>
+                  )}
                 </dl>
+
+                {totalTtc && (
+                  <dl className="mt-5 grid grid-cols-2 gap-3">
+                    <div>
+                      <dt className="text-sm">Montant payé</dt>
+                      <dd className="m-0 font-medium">{formatPrice(paid, currency)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm">Solde restant</dt>
+                      <dd className="m-0 font-medium">{formatPrice(remaining, currency)}</dd>
+                    </div>
+                  </dl>
+                )}
 
                 {payments.isError && (
                   <p role="alert" className="ui-field__error mt-4">
@@ -515,10 +554,32 @@ export default function ReservationsPage() {
             {createPayment.error && (
               <p role="alert">{getErrorMessage(createPayment.error)}</p>
             )}
-            <dl>
-              <dt>Solde à payer</dt>
-              <dd>{formatPrice(getPaidAndRemaining(paymentTarget).remaining)}</dd>
-            </dl>
+            {(() => {
+              const invoice = (invoices.data ?? []).find(
+                (item) => item.reservationId === paymentTarget.id,
+              )
+              const amounts = getPaidAndRemaining(paymentTarget, invoice)
+              return (
+                <>
+                  <dl>
+                    <dt>{amounts.totalTtc ? 'Solde à payer' : 'Séjour hors taxes'}</dt>
+                    <dd>
+                      {formatPrice(
+                        amounts.totalTtc
+                          ? amounts.remaining
+                          : paymentTarget.totalPrice,
+                        amounts.currency,
+                      )}
+                    </dd>
+                  </dl>
+                  {!amounts.totalTtc && (
+                    <p>
+                      Le total TTC et le solde exact seront calculés par le serveur.
+                    </p>
+                  )}
+                </>
+              )
+            })()}
             <Button type="submit" disabled={createPayment.isPending}>
               {createPayment.isPending ? 'Préparation du paiement…' : 'Continuer vers le paiement'}
             </Button>

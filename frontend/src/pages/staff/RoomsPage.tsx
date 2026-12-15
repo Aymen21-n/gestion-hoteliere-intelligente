@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { hasMinimumStaffRole } from '@/auth/staffAccess'
 import { useAuth } from '@/auth/useAuth'
 import type { components } from '@/api/schema'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -49,10 +50,7 @@ function getErrorMessage(error: unknown): string {
 
 function formatRate(value?: number | null): string {
   if (value === undefined || value === null) return '—'
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(value)
+  return formatCurrency(value)
 }
 
 export default function RoomsPage() {

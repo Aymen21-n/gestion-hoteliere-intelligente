@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { CircleCheck, Download, Search } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiRequestError } from '@/api'
+import { formatCurrency } from '@/lib/formatCurrency'
 import {
   Badge,
   Button,
@@ -26,12 +27,9 @@ import {
 
 type BookingStep = 1 | 2 | 3 | 4
 
-function formatPrice(value: number | undefined, currency = 'MAD') {
+function formatPrice(value: number | undefined, currency?: string | null) {
   if (value === undefined) return 'Non communiqué'
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency,
-  }).format(value)
+  return formatCurrency(value, currency)
 }
 
 function getErrorTitle(error: unknown) {
@@ -282,7 +280,7 @@ export default function ReservationDraftPage() {
                   {guestCount} adulte{guestCount > 1 ? 's' : ''}, 0 enfant
                 </dd>
                 <dt>Estimation issue des disponibilités</dt>
-                <dd>{formatPrice(estimatedTotal, 'EUR')}</dd>
+                <dd>{formatPrice(estimatedTotal)}</dd>
               </dl>
               <p>
                 Le prix définitif sera calculé par le serveur lors de la
@@ -311,7 +309,7 @@ export default function ReservationDraftPage() {
                 Référence : <strong>{reservation.reference ?? reservation.id}</strong>
               </p>
               <p>
-                Prix calculé par le serveur :{' '}
+                Séjour hors taxes calculé par le serveur :{' '}
                 <strong>{formatPrice(reservation.totalPrice)}</strong>
               </p>
               <ApiErrorAlert error={createPayment.error} />
@@ -391,7 +389,7 @@ export default function ReservationDraftPage() {
             </Card>
           )}
 
-          {step === 4 && reservation && (
+          {step === 4 && reservation && payment && (
             <motion.div
               initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -405,10 +403,40 @@ export default function ReservationDraftPage() {
                   <strong>{reservation.reference ?? reservation.id}</strong> est
                   confirmée.
                 </p>
-                <p>
-                  Prix de la réservation :{' '}
-                  <strong>{formatPrice(reservation.totalPrice)}</strong>
-                </p>
+                <dl>
+                  {invoice?.subtotal !== undefined &&
+                  invoice.vatAmount !== undefined &&
+                  invoice.touristTaxAmount !== undefined &&
+                  invoice.total !== undefined ? (
+                    <>
+                      <dt>Séjour hors taxes</dt>
+                      <dd>{formatPrice(invoice.subtotal, payment?.currency)}</dd>
+                      <dt>Taxes et frais</dt>
+                      <dd>
+                        TVA : {formatPrice(invoice.vatAmount, payment?.currency)}
+                        {' · '}
+                        Taxe de séjour :{' '}
+                        {formatPrice(invoice.touristTaxAmount, payment?.currency)}
+                      </dd>
+                      <dt>Total TTC</dt>
+                      <dd>{formatPrice(invoice.total, payment?.currency)}</dd>
+                    </>
+                  ) : (
+                    <>
+                      <dt>Total TTC</dt>
+                      <dd>
+                        {formatPrice(
+                          invoice?.total ?? payment.totalTtc,
+                          payment.currency,
+                        )}
+                      </dd>
+                    </>
+                  )}
+                  <dt>Montant payé</dt>
+                  <dd>{formatPrice(payment.alreadyPaid, payment.currency)}</dd>
+                  <dt>Solde restant</dt>
+                  <dd>{formatPrice(payment.remaining, payment.currency)}</dd>
+                </dl>
                 {invoices.isPending && (
                   <p role="status">Recherche de votre facture…</p>
                 )}

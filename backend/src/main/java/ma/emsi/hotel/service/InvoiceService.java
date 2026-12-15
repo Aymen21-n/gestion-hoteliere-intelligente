@@ -122,7 +122,7 @@ public class InvoiceService {
             document.add(new Paragraph("Reservation : " + invoice.getReservation().getReference()));
             PdfPTable table = new PdfPTable(4);
             table.setWidthPercentage(100);
-            for (String heading : List.of("Description", "Quantite", "Prix unitaire (MAD)", "Total (MAD)"))
+            for (String heading : List.of("Description", "Quantite", "Prix unitaire (EUR)", "Total (EUR)"))
                 table.addCell(new Phrase(heading));
             for (InvoiceLine line : invoice.getLines()) {
                 table.addCell(line.getDescription());
@@ -131,10 +131,10 @@ public class InvoiceService {
                 table.addCell(line.getTotal().toPlainString());
             }
             document.add(table);
-            document.add(new Paragraph("Sous-total HT : " + invoice.getSubtotal() + " MAD"));
-            document.add(new Paragraph("TVA : " + invoice.getVatAmount() + " MAD"));
-            document.add(new Paragraph("Taxe de sejour : " + invoice.getTouristTaxAmount() + " MAD"));
-            document.add(new Paragraph("Total TTC : " + invoice.getTotal() + " MAD"));
+            document.add(new Paragraph("Sous-total HT : " + invoice.getSubtotal() + " EUR"));
+            document.add(new Paragraph("TVA : " + invoice.getVatAmount() + " EUR"));
+            document.add(new Paragraph("Taxe de sejour : " + invoice.getTouristTaxAmount() + " EUR"));
+            document.add(new Paragraph("Total TTC : " + invoice.getTotal() + " EUR"));
             document.close();
             return output.toByteArray();
         } catch (Exception e) {
