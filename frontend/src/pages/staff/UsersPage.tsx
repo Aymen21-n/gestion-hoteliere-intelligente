@@ -8,9 +8,9 @@ import {
   Card,
   DataTable,
   Dialog,
-  Input,
+  EmptyState,
+  Field,
   PageHeader,
-  Select,
   type DataTableColumn,
 } from '@/components/ui'
 import {
@@ -205,7 +205,7 @@ export default function UsersPage() {
       render: (_value, user) => {
         const isCurrentUser = user.id === currentUser?.id
         return (
-          <>
+          <div className="flex items-center justify-end gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -224,14 +224,14 @@ export default function UsersPage() {
             >
               Supprimer
             </Button>
-          </>
+          </div>
         )
       },
     },
   ]
 
   return (
-    <section>
+    <section className="space-y-4">
       <PageHeader
         title="Utilisateurs"
         description="Consultez et gérez les comptes de l’espace hôtelier."
@@ -242,16 +242,21 @@ export default function UsersPage() {
         <p role="alert">{getErrorMessage(deleteUser.error)}</p>
       )}
 
-      <Card as="section">
+      <Card as="section" padding="sm">
         {usersQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(usersQuery.error)}</p>
-            <Button
-              variant="secondary"
-              onClick={() => void usersQuery.refetch()}
-            >
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Utilisateurs indisponibles"
+              description={getErrorMessage(usersQuery.error)}
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => void usersQuery.refetch()}
+                >
+                  Réessayer
+                </Button>
+              }
+            />
           </div>
         ) : (
           <DataTable
@@ -260,6 +265,15 @@ export default function UsersPage() {
             loading={usersQuery.isPending}
             rowKey={(user, index) => user.id ?? user.username ?? index}
             emptyMessage="Aucun utilisateur à afficher."
+            emptyState={
+              <EmptyState
+                title="Aucun utilisateur"
+                description="Les comptes de l’espace hôtelier apparaîtront ici."
+                action={
+                  <Button onClick={openCreateDialog}>Créer un utilisateur</Button>
+                }
+              />
+            }
             caption="Liste des utilisateurs"
           />
         )}
@@ -286,68 +300,43 @@ export default function UsersPage() {
             </>
           }
         >
-          <form id="user-form" onSubmit={handleSubmit}>
+          <form id="user-form" className="grid grid-cols-1 gap-4 lg:grid-cols-2" onSubmit={handleSubmit}>
             {!editingUser && (
-              <Input
-                label="Identifiant"
-                name="username"
-                type="text"
-                required
-                autoComplete="username"
-                autoFocus
-              />
+              <Field label="Identifiant" id="username">
+                <input id="username" className="ui-input h-10" name="username" type="text" required autoComplete="username" autoFocus />
+              </Field>
             )}
-            <Input
-              label="Nom complet"
-              name="fullName"
-              type="text"
-              required
-              autoComplete="name"
-              defaultValue={editingUser?.fullName ?? ''}
-              autoFocus={Boolean(editingUser)}
-            />
+            <Field label="Nom complet" id="fullName">
+              <input id="fullName" className="ui-input h-10" name="fullName" type="text" required autoComplete="name" defaultValue={editingUser?.fullName ?? ''} autoFocus={Boolean(editingUser)} />
+            </Field>
             {!editingUser && (
-              <Input
-                label="Mot de passe"
-                name="password"
-                type="password"
-                required
-                autoComplete="new-password"
-              />
+              <Field label="Mot de passe" id="password">
+                <input id="password" className="ui-input h-10" name="password" type="password" required autoComplete="new-password" />
+              </Field>
             )}
             {editingUser && (
-              <Input
-                label="Nouveau mot de passe (facultatif)"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-              />
+              <Field label="Nouveau mot de passe (facultatif)" id="password">
+                <input id="password" className="ui-input h-10" name="password" type="password" autoComplete="new-password" />
+              </Field>
             )}
-            <Select
-              label="Rôle"
-              name="role"
-              required
-              defaultValue={editingUser?.role ?? 'RECEPTIONIST'}
-              disabled={editingUser?.id === currentUser?.id}
-            >
+            <Field label="Rôle" id="role">
+              <select id="role" className="ui-select h-10" name="role" required defaultValue={editingUser?.role ?? 'RECEPTIONIST'} disabled={editingUser?.id === currentUser?.id}>
               {roles.map((role) => (
                 <option key={role} value={role}>
                   {roleLabels[role]}
                 </option>
               ))}
-            </Select>
+              </select>
+            </Field>
             {editingUser && (
-              <Select
-                label="Statut du compte"
-                name="active"
-                defaultValue={String(editingUser.active ?? false)}
-                disabled={editingUser.id === currentUser?.id}
-              >
+              <Field label="Statut du compte" id="active">
+                <select id="active" className="ui-select h-10" name="active" defaultValue={String(editingUser.active ?? false)} disabled={editingUser.id === currentUser?.id}>
                 <option value="true">Actif</option>
                 <option value="false">Inactif</option>
-              </Select>
+                </select>
+              </Field>
             )}
-            {saveError && <p role="alert">{getErrorMessage(saveError)}</p>}
+            {saveError && <p className="lg:col-span-2" role="alert">{getErrorMessage(saveError)}</p>}
           </form>
         </Dialog>
       )}

@@ -5,11 +5,12 @@ import type { components } from '@/api/schema'
 import {
   Badge,
   Button,
+  Card,
   DataTable,
   Dialog,
-  Input,
+  EmptyState,
+  Field,
   PageHeader,
-  Select,
   Toast,
   type DataTableColumn,
 } from '@/components/ui'
@@ -44,6 +45,14 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : 'Une erreur est survenue. Veuillez réessayer.'
+}
+
+function formatRate(value?: number | null): string {
+  if (value === undefined || value === null) return '—'
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(value)
 }
 
 export default function RoomsPage() {
@@ -226,7 +235,7 @@ export default function RoomsPage() {
     key: 'actions',
     header: 'Actions',
     render: (_value, room) => (
-      <>
+      <div className="flex items-center justify-end gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -245,19 +254,19 @@ export default function RoomsPage() {
         >
           Supprimer
         </Button>
-      </>
+      </div>
     ),
   }
   const columns: DataTableColumn<(typeof roomRows)[number]>[] = [
-    { key: 'id', header: 'ID', sortable: true },
+    { key: 'id', header: 'ID', sortable: true, align: 'right' },
     { key: 'number', header: 'Numéro', sortable: true },
-    { key: 'floor', header: 'Étage', sortable: true },
+    { key: 'floor', header: 'Étage', sortable: true, align: 'right' },
     {
       key: 'roomType',
       header: 'Type de chambre',
       render: (_value, room) => room.roomType?.name ?? '—',
     },
-    { key: 'roomTypeId', header: 'ID du type', sortable: true },
+    { key: 'roomTypeId', header: 'ID du type', sortable: true, align: 'right' },
     {
       key: 'status',
       header: 'Statut',
@@ -277,7 +286,7 @@ export default function RoomsPage() {
     key: 'actions',
     header: 'Actions',
     render: (_value, roomType) => (
-      <>
+      <div className="flex items-center justify-end gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -300,14 +309,20 @@ export default function RoomsPage() {
         >
           Supprimer
         </Button>
-      </>
+      </div>
     ),
   }
   const roomTypeColumns: DataTableColumn<(typeof roomTypeRows)[number]>[] = [
     { key: 'code', header: 'Code', sortable: true },
     { key: 'name', header: 'Nom', sortable: true },
-    { key: 'maxGuests', header: 'Capacité', sortable: true },
-    { key: 'baseRate', header: 'Tarif de base', sortable: true },
+    { key: 'maxGuests', header: 'Capacité', sortable: true, align: 'right' },
+    {
+      key: 'baseRate',
+      header: 'Tarif de base',
+      sortable: true,
+      align: 'right',
+      render: (_value, roomType) => formatRate(roomType.baseRate),
+    },
     roomTypeActionColumn,
   ]
 
@@ -322,7 +337,7 @@ export default function RoomsPage() {
   }, [currentError])
 
   return (
-    <section>
+    <section className="space-y-4">
       <PageHeader
         title="Chambres"
         description="Consultez et gérez les chambres de l’établissement."
@@ -348,25 +363,48 @@ export default function RoomsPage() {
       )}
 
       {roomsQuery.isError ? (
-        <Button
-          variant="secondary"
-          onClick={() => void roomsQuery.refetch()}
-        >
-          Réessayer
-        </Button>
+        <Card as="section">
+          <div role="alert">
+            <EmptyState
+              title="Chambres indisponibles"
+              description={getErrorMessage(roomsQuery.error)}
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => void roomsQuery.refetch()}
+                >
+                  Réessayer
+                </Button>
+              }
+            />
+          </div>
+        </Card>
       ) : (
         <>
-          <DataTable
-            columns={columns}
-            data={roomRows}
-            loading={roomsQuery.isPending}
-            pageSize={100}
-            rowKey={(room, index) =>
-              room.id ?? `${room.number}-${index}`
-            }
-            emptyMessage="Aucune chambre à afficher."
-            caption="Liste des chambres"
-          />
+          <Card as="section" padding="sm">
+            <DataTable
+              columns={columns}
+              data={roomRows}
+              loading={roomsQuery.isPending}
+              pageSize={100}
+              rowKey={(room, index) =>
+                room.id ?? `${room.number}-${index}`
+              }
+              emptyMessage="Aucune chambre à afficher."
+              emptyState={
+                <EmptyState
+                  title="Aucune chambre"
+                  description="Les chambres de l’établissement apparaîtront ici."
+                  action={
+                    canManageRooms ? (
+                      <Button onClick={openCreateDialog}>Créer une chambre</Button>
+                    ) : undefined
+                  }
+                />
+              }
+              caption="Liste des chambres"
+            />
+          </Card>
 
           {!roomsQuery.isPending && totalPages > 1 && (
             <nav aria-label="Pagination des chambres">
@@ -418,44 +456,56 @@ export default function RoomsPage() {
             </>
           }
         >
-          <form id="room-form" onSubmit={handleSubmit}>
-            <Input
-              label="Numéro"
-              name="number"
-              type="text"
-              required
-              defaultValue={editingRoom?.number ?? ''}
-              autoFocus
-              onInput={(event) => event.currentTarget.setCustomValidity('')}
-            />
-            <Input
-              label="Étage"
-              name="floor"
-              type="number"
-              step="1"
-              defaultValue={editingRoom?.floor ?? ''}
-            />
-            <Input
-              label="ID du type de chambre"
-              name="roomTypeId"
-              type="number"
-              min="1"
-              step="1"
-              required
-              defaultValue={editingRoom?.roomTypeId ?? ''}
-            />
-            <Select
-              label="Statut"
-              name="status"
-              defaultValue={editingRoom?.status ?? 'AVAILABLE'}
-              onChange={(event) => event.currentTarget.setCustomValidity('')}
-            >
+          <form id="room-form" className="grid grid-cols-1 gap-4 lg:grid-cols-2" onSubmit={handleSubmit}>
+            <Field label="Numéro" id="number">
+              <input
+                id="number"
+                className="ui-input h-10"
+                name="number"
+                type="text"
+                required
+                defaultValue={editingRoom?.number ?? ''}
+                autoFocus
+                onInput={(event) => event.currentTarget.setCustomValidity('')}
+              />
+            </Field>
+            <Field label="Étage" id="floor">
+              <input
+                id="floor"
+                className="ui-input h-10"
+                name="floor"
+                type="number"
+                step="1"
+                defaultValue={editingRoom?.floor ?? ''}
+              />
+            </Field>
+            <Field label="ID du type de chambre" id="roomTypeId">
+              <input
+                id="roomTypeId"
+                className="ui-input h-10"
+                name="roomTypeId"
+                type="number"
+                min="1"
+                step="1"
+                required
+                defaultValue={editingRoom?.roomTypeId ?? ''}
+              />
+            </Field>
+            <Field label="Statut" id="status">
+              <select
+                id="status"
+                className="ui-select h-10"
+                name="status"
+                defaultValue={editingRoom?.status ?? 'AVAILABLE'}
+                onChange={(event) => event.currentTarget.setCustomValidity('')}
+              >
               {roomStatuses.map((status) => (
                 <option key={status} value={status}>
                   {status === 'AVAILABLE' ? 'Disponible' : 'Hors service'}
                 </option>
               ))}
-            </Select>
+              </select>
+            </Field>
           </form>
         </Dialog>
       )}
@@ -496,63 +546,74 @@ export default function RoomsPage() {
             Nouveau type de chambre
           </Button>
           {roomTypesQuery.isError ? (
-            <Button
-              variant="secondary"
-              onClick={() => void roomTypesQuery.refetch()}
-            >
-              Réessayer
-            </Button>
+            <div role="alert">
+              <EmptyState
+                title="Types de chambre indisponibles"
+                description={getErrorMessage(roomTypesQuery.error)}
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => void roomTypesQuery.refetch()}
+                  >
+                    Réessayer
+                  </Button>
+                }
+              />
+            </div>
           ) : (
-            <DataTable
-              columns={roomTypeColumns}
-              data={roomTypeRows}
-              loading={roomTypesQuery.isPending}
-              pageSize={100}
-              rowKey={(roomType, index) =>
-                roomType.id ?? `${roomType.code}-${index}`
-              }
-              emptyMessage="Aucun type de chambre à afficher."
-              caption="Liste des types de chambre"
-            />
+            <Card as="section" padding="sm">
+              <DataTable
+                columns={roomTypeColumns}
+                data={roomTypeRows}
+                loading={roomTypesQuery.isPending}
+                pageSize={100}
+                rowKey={(roomType, index) =>
+                  roomType.id ?? `${roomType.code}-${index}`
+                }
+                emptyMessage="Aucun type de chambre à afficher."
+                emptyState={
+                  <EmptyState
+                    title="Aucun type de chambre"
+                    description="Créez un type pour pouvoir classer les chambres."
+                    action={
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setEditingRoomType(null)
+                          createRoomType.reset()
+                          updateRoomType.reset()
+                        }}
+                      >
+                        Créer un type
+                      </Button>
+                    }
+                  />
+                }
+                caption="Liste des types de chambre"
+              />
+            </Card>
           )}
           <form
             key={editingRoomType?.id ?? 'new'}
             id="room-type-form"
+            className="grid grid-cols-1 gap-4 lg:grid-cols-2"
             onSubmit={handleRoomTypeSubmit}
           >
-            <Input
-              label="Code"
-              name="code"
-              type="text"
-              required
-              defaultValue={editingRoomType?.code ?? ''}
-              autoFocus
-            />
-            <Input
-              label="Nom"
-              name="name"
-              type="text"
-              required
-              defaultValue={editingRoomType?.name ?? ''}
-            />
-            <Input
-              label="Nombre maximal de clients"
-              name="maxGuests"
-              type="number"
-              min="1"
-              step="1"
-              required
-              defaultValue={editingRoomType?.maxGuests ?? ''}
-            />
-            <Input
-              label="Tarif de base par nuit"
-              name="baseRate"
-              type="number"
-              min="0"
-              step="0.01"
-              required
-              defaultValue={editingRoomType?.baseRate ?? ''}
-            />
+            <Field label="Code" id="code">
+              <input id="code" className="ui-input h-10" name="code" type="text" required defaultValue={editingRoomType?.code ?? ''} autoFocus />
+            </Field>
+            <Field label="Nom" id="roomTypeName">
+              <input id="roomTypeName" className="ui-input h-10" name="name" type="text" required defaultValue={editingRoomType?.name ?? ''} />
+            </Field>
+            <Field label="Nombre maximal de clients" id="maxGuests">
+              <input id="maxGuests" className="ui-input h-10" name="maxGuests" type="number" min="1" step="1" required defaultValue={editingRoomType?.maxGuests ?? ''} />
+            </Field>
+            <Field label="Tarif de base par nuit" id="baseRate">
+              <input id="baseRate" className="ui-input h-10" name="baseRate" type="number" min="0" step="0.01" required defaultValue={editingRoomType?.baseRate ?? ''} />
+            </Field>
+            {roomTypeSaveError && (
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(roomTypeSaveError)}</p>
+            )}
           </form>
         </Dialog>
       )}

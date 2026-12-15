@@ -16,6 +16,7 @@ type DataTableProps<T> = {
   data: T[]
   loading?: boolean
   emptyMessage?: string
+  emptyState?: ReactNode
   pageSize?: number
   rowKey?: (row: T, index: number) => string | number
   caption?: string
@@ -55,6 +56,7 @@ export function DataTable<T>({
   data,
   loading = false,
   emptyMessage = 'Aucun résultat à afficher.',
+  emptyState,
   pageSize = 10,
   rowKey,
   caption,
@@ -102,7 +104,7 @@ export function DataTable<T>({
       <div className="ui-data-table__scroll">
         <table>
           {caption && <caption className="ui-sr-only">{caption}</caption>}
-          <thead>
+          <thead className="sticky top-0 z-10 bg-[var(--color-surface)]">
             <tr>
               {columns.map((column) => {
                 const isSorted = sortKey === column.key
@@ -144,9 +146,9 @@ export function DataTable<T>({
           <tbody>
             {loading ? (
               Array.from({ length: Math.min(safePageSize, 5) }, (_, rowIndex) => (
-                <tr key={`skeleton-${rowIndex}`} aria-hidden="true">
+                <tr key={`skeleton-${rowIndex}`} className="border-b border-[var(--color-border)]" aria-hidden="true">
                   {columns.map((column, columnIndex) => (
-                    <td key={`${String(column.key)}-${columnIndex}`}>
+                    <td className="px-4 py-4" key={`${String(column.key)}-${columnIndex}`}>
                       <Skeleton className="ui-data-table__skeleton" />
                     </td>
                   ))}
@@ -154,15 +156,18 @@ export function DataTable<T>({
               ))
             ) : data.length === 0 ? (
               <tr>
-                <td className="ui-data-table__empty" colSpan={columns.length || 1}>
-                  {emptyMessage}
+                <td className="ui-data-table__empty px-4 py-6" colSpan={columns.length || 1}>
+                  {emptyState ?? emptyMessage}
                 </td>
               </tr>
             ) : (
               visibleData.map((row, rowIndex) => (
-                <tr key={rowKey ? rowKey(row, rowIndex) : rowIndex}>
+                <tr
+                  className="border-b border-[var(--color-border)] transition-colors hover:bg-[var(--color-border)]/20"
+                  key={rowKey ? rowKey(row, rowIndex) : rowIndex}
+                >
                   {columns.map((column) => (
-                    <td key={String(column.key)} style={{ textAlign: column.align ?? 'left' }}>
+                    <td className="px-4 py-4" key={String(column.key)} style={{ textAlign: column.align ?? 'left' }}>
                       {column.render
                         ? column.render(row[column.key], row)
                         : String(row[column.key] ?? '—')}
@@ -174,6 +179,11 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+      {!loading && data.length > 0 && (
+        <p className="px-4 py-3 text-sm text-[var(--color-text-muted)]">
+          {visibleData.length} résultat{visibleData.length > 1 ? 's' : ''} affiché{visibleData.length > 1 ? 's' : ''} sur {data.length}
+        </p>
+      )}
       {!loading && data.length > safePageSize && (
         <nav className="ui-data-table__pagination" aria-label="Pagination du tableau">
           <span>

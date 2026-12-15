@@ -10,10 +10,13 @@ import {
   DataTable,
   Dialog,
   Drawer,
+  EmptyState,
+  Field,
   Input,
   PageHeader,
   ProgressBar,
   Select,
+  Skeleton,
   Toast,
   type DataTableColumn,
 } from '@/components/ui'
@@ -294,25 +297,44 @@ function PaymentItem({
 
   return (
     <Card as="section">
-      <h4>Paiement #{payment.id ?? '—'}</h4>
-      <p><strong>Montant :</strong> {formatMad(payment.amount)}</p>
-      <p><strong>Moyen :</strong> {payment.method ?? '—'}</p>
-      <p><strong>Option :</strong> {payment.paymentOption === 'DEPOSIT' ? 'Acompte' : payment.paymentOption === 'FULL' ? 'Totalité' : '—'}</p>
-      <p><strong>Date :</strong> {formatDateTime(payment.createdAt)}</p>
-      <p><strong>Statut :</strong> <Badge tone={status.tone}>{status.label}</Badge></p>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h4 className="mb-1">Paiement #{payment.id ?? '—'}</h4>
+          <p className="mb-0 text-sm text-[var(--color-text-muted)]">{formatDateTime(payment.createdAt)}</p>
+        </div>
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </div>
+      <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        <div><dt className="text-[var(--color-text-muted)]">Montant</dt><dd className="m-0 font-medium">{formatMad(payment.amount)}</dd></div>
+        <div><dt className="text-[var(--color-text-muted)]">Moyen</dt><dd className="m-0 font-medium">{payment.method ?? '—'}</dd></div>
+        <div><dt className="text-[var(--color-text-muted)]">Option</dt><dd className="m-0 font-medium">{payment.paymentOption === 'DEPOSIT' ? 'Acompte' : payment.paymentOption === 'FULL' ? 'Totalité' : '—'}</dd></div>
+      </dl>
 
+      <div className="mt-5 border-t border-[var(--color-border)] pt-4">
       <h5>Remboursements</h5>
       {refundsQuery.isPending ? (
-        <p role="status">Chargement des remboursements…</p>
+        <div className="space-y-2" role="status" aria-label="Chargement des remboursements" aria-busy="true">
+          <Skeleton className="w-full" />
+          <Skeleton className="w-3/4" />
+        </div>
       ) : refundsQuery.isError ? (
         <div role="alert">
-          <p>{getErrorMessage(refundsQuery.error)}</p>
-          <Button variant="secondary" onClick={() => void refundsQuery.refetch()}>
-            Réessayer
-          </Button>
+          <EmptyState
+            title="Remboursements indisponibles"
+            description={getErrorMessage(refundsQuery.error)}
+            action={
+              <Button variant="secondary" onClick={() => void refundsQuery.refetch()}>
+                Réessayer
+              </Button>
+            }
+          />
         </div>
       ) : refundsQuery.data.length === 0 ? (
-        <p>Aucun remboursement.</p>
+        <EmptyState
+          title="Aucun remboursement"
+          description="Aucun remboursement n’a encore été enregistré pour ce paiement."
+          className="!p-4"
+        />
       ) : (
         <ul>
           {refundsQuery.data.map((refund) => {
@@ -331,6 +353,7 @@ function PaymentItem({
       {canManagePayments &&
         paymentId !== undefined &&
         (payment.status === 'SUCCEEDED' || payment.status === 'PARTIALLY_REFUNDED') && (
+          <div className="mt-4 flex justify-end">
           <Button
             variant="danger"
             onClick={() => setIsRefundOpen(true)}
@@ -338,7 +361,9 @@ function PaymentItem({
           >
             Rembourser
           </Button>
+          </div>
         )}
+      </div>
 
       {isRefundOpen && canManagePayments && (
         <Dialog
@@ -369,7 +394,9 @@ function PaymentItem({
           }
         >
           <form id={`refund-form-${paymentId}`} onSubmit={handleRefund}>
-            <Input label="Motif du remboursement" name="reason" required autoFocus />
+            <Field label="Motif du remboursement" id={`refundReason-${paymentId}`}>
+              <input id={`refundReason-${paymentId}`} className="ui-input h-10" name="reason" required autoFocus />
+            </Field>
             {refundPayment.error && (
               <p role="alert">{getErrorMessage(refundPayment.error)}</p>
             )}
@@ -417,13 +444,22 @@ function ReservationPayments({
       <Card as="section">
         <h3>Paiements</h3>
         {paymentsQuery.isPending ? (
-          <p role="status">Chargement des paiements…</p>
+          <div className="space-y-3" role="status" aria-label="Chargement des paiements" aria-busy="true">
+            <Skeleton className="w-1/2" />
+            <Skeleton className="w-3/4" />
+            <Skeleton className="w-full" />
+          </div>
         ) : paymentsQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(paymentsQuery.error)}</p>
-            <Button variant="secondary" onClick={() => void paymentsQuery.refetch()}>
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Paiements indisponibles"
+              description={getErrorMessage(paymentsQuery.error)}
+              action={
+                <Button variant="secondary" onClick={() => void paymentsQuery.refetch()}>
+                  Réessayer
+                </Button>
+              }
+            />
           </div>
         ) : (
           <>
@@ -431,9 +467,9 @@ function ReservationPayments({
             <p><strong>Déjà payé :</strong> {formatMad(summary?.alreadyPaid)}</p>
             <p><strong>Solde restant :</strong> {formatMad(summary?.remaining)}</p>
             {payments.length === 0 ? (
-              <p>Aucun paiement enregistré pour cette réservation.</p>
+              <EmptyState title="Aucun paiement" description="Aucun paiement n’est enregistré pour cette réservation." />
             ) : (
-              <div>
+              <div className="mt-4 grid grid-cols-1 gap-4">
                 {payments.map((payment, index) => (
                   <PaymentItem
                     key={payment.id ?? `payment-${index}`}
@@ -451,18 +487,26 @@ function ReservationPayments({
       <Card as="section">
         <h3>Factures</h3>
         {invoicesQuery.isPending ? (
-          <p role="status">Chargement des factures…</p>
+          <div className="space-y-3" role="status" aria-label="Chargement des factures" aria-busy="true">
+            <Skeleton className="w-2/3" />
+            <Skeleton className="w-full" />
+          </div>
         ) : invoicesQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(invoicesQuery.error)}</p>
-            <Button variant="secondary" onClick={() => void invoicesQuery.refetch()}>
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Factures indisponibles"
+              description={getErrorMessage(invoicesQuery.error)}
+              action={
+                <Button variant="secondary" onClick={() => void invoicesQuery.refetch()}>
+                  Réessayer
+                </Button>
+              }
+            />
           </div>
         ) : (
           <>
             {invoices.length === 0 ? (
-              <p>Aucune facture pour cette réservation.</p>
+              <EmptyState title="Aucune facture" description="Aucune facture n’a encore été émise pour cette réservation." />
             ) : (
               <ul>
                 {invoices.map((invoice, index) => {
@@ -546,7 +590,7 @@ function PredictionFactorList({ prediction }: { prediction?: Prediction }) {
   if (!factors.length) return <p>Aucun facteur disponible.</p>
 
   return (
-    <ul>
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {factors.map((factor, index) => {
         const label = getPredictionFactorLabel(factor)
         const impactMagnitude = getFactorImpactMagnitude(factor)
@@ -564,13 +608,13 @@ function PredictionFactorList({ prediction }: { prediction?: Prediction }) {
             : 'neutral'
 
         return (
-          <li key={`${factor.feature ?? factor.label ?? 'facteur'}-${index}`}>
-            <span>{label}</span>{' '}
-            <Badge aria-label={directionLabel} tone={tone}>
-              <span aria-hidden="true">
-                {increasesRisk ? '↑' : decreasesRisk ? '↓' : '→'}
-              </span>
-            </Badge>
+          <li className="space-y-2" key={`${factor.feature ?? factor.label ?? 'facteur'}-${index}`}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium">{label}</span>
+              <Badge aria-label={directionLabel} tone={tone}>
+                {increasesRisk ? 'Augmente le risque' : decreasesRisk ? 'Réduit le risque' : 'Impact neutre'}
+              </Badge>
+            </div>
             {impactMagnitude !== undefined && (
               <ProgressBar
                 label={`Importance du facteur : ${label}`}
@@ -768,6 +812,7 @@ export default function ReservationsPage() {
     {
       key: 'prediction',
       header: 'Score d’annulation',
+      align: 'right',
       render: (_value, reservation) => (
         <CancellationScore reservation={reservation} />
       ),
@@ -776,7 +821,7 @@ export default function ReservationsPage() {
       key: 'id',
       header: 'Actions',
       render: (_value, reservation) => (
-        <>
+        <div className="flex items-center justify-end gap-2">
           {canManageReservations && (
             <Button
               variant="secondary"
@@ -797,7 +842,7 @@ export default function ReservationsPage() {
               Annuler
             </Button>
           )}
-        </>
+        </div>
       ),
     },
   ]
@@ -829,7 +874,7 @@ export default function ReservationsPage() {
   ])
 
   return (
-    <section>
+    <section className="space-y-4">
       <PageHeader
         title="Réservations"
         description="Consultez et gérez les réservations de l’établissement."
@@ -849,10 +894,13 @@ export default function ReservationsPage() {
         />
       )}
 
-      <Card as="section">
+      <Card as="section" padding="sm">
+        <div className="flex flex-wrap items-end gap-3">
         <Input
           label="Arrivée à partir du"
           type="date"
+          className="h-10"
+          wrapperClassName="min-w-40 flex-1"
           value={filters.arrivalFrom ?? ''}
           onChange={(event) =>
             updateFilter('arrivalFrom', event.currentTarget.value || undefined)
@@ -861,6 +909,8 @@ export default function ReservationsPage() {
         <Input
           label="Arrivée jusqu’au"
           type="date"
+          className="h-10"
+          wrapperClassName="min-w-40 flex-1"
           value={filters.arrivalTo ?? ''}
           onChange={(event) =>
             updateFilter('arrivalTo', event.currentTarget.value || undefined)
@@ -868,6 +918,8 @@ export default function ReservationsPage() {
         />
         <Select
           label="Statut"
+          className="h-10"
+          wrapperClassName="min-w-40 flex-1"
           value={filters.status ?? ''}
           onChange={(event) =>
             updateFilter(
@@ -883,6 +935,8 @@ export default function ReservationsPage() {
         </Select>
         <Select
           label="Niveau de risque"
+          className="h-10"
+          wrapperClassName="min-w-40 flex-1"
           value={filters.riskLevel ?? ''}
           onChange={(event) =>
             updateFilter(
@@ -898,6 +952,8 @@ export default function ReservationsPage() {
         </Select>
         <Select
           label="Client"
+          className="h-10"
+          wrapperClassName="min-w-48 flex-1"
           value={filters.clientId ?? ''}
           onChange={(event) =>
             updateFilter(
@@ -914,20 +970,37 @@ export default function ReservationsPage() {
             </option>
           ))}
         </Select>
+            <Button
+              variant="secondary"
+              className="h-10"
+              onClick={() => {
+                setFilters({})
+                setPage(0)
+              }}
+              disabled={Object.values(filters).every((value) => value === undefined)}
+            >
+              Réinitialiser
+            </Button>
+        </div>
 
         {reservationsQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(reservationsQuery.error)}</p>
-            <Button
-              variant="secondary"
-              onClick={() => void reservationsQuery.refetch()}
-            >
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Réservations indisponibles"
+              description={getErrorMessage(reservationsQuery.error)}
+              action={
+              <Button
+                variant="secondary"
+                onClick={() => void reservationsQuery.refetch()}
+              >
+                Réessayer
+              </Button>
+              }
+            />
           </div>
         ) : (
-          <>
-            <DataTable
+            <>
+              <DataTable
               columns={columns}
               data={reservations}
               loading={reservationsQuery.isPending}
@@ -936,6 +1009,23 @@ export default function ReservationsPage() {
                 reservation.id ?? `${reservation.reference ?? 'reservation'}-${index}`
               }
               emptyMessage="Aucune réservation ne correspond à ces filtres."
+              emptyState={
+                <EmptyState
+                  title="Aucune réservation"
+                  description="Aucune réservation ne correspond aux critères sélectionnés."
+                  action={
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setFilters({})
+                        setPage(0)
+                      }}
+                    >
+                      Réinitialiser les filtres
+                    </Button>
+                  }
+                />
+              }
               caption="Liste des réservations"
             />
             {!reservationsQuery.isPending && totalPages > 1 && (
@@ -947,7 +1037,7 @@ export default function ReservationsPage() {
                 >
                   Précédent
                 </Button>
-                <span>Page {page + 1} sur {totalPages}</span>
+                <span className="text-sm text-[var(--color-text-muted)]">Page {page + 1} sur {totalPages}</span>
                 <Button
                   variant="secondary"
                   onClick={() =>
@@ -992,114 +1082,139 @@ export default function ReservationsPage() {
             </>
           }
         >
-          <form id="reservation-form" onSubmit={handleCreate}>
-            <Select
-              label="Client"
-              name="clientId"
-              required
-              defaultValue=""
-              disabled={clientsQuery.isPending}
-            >
+          <form id="reservation-form" className="grid grid-cols-1 gap-4 lg:grid-cols-2" onSubmit={handleCreate}>
+            <Field label="Client" id="reservationClient">
+              <select id="reservationClient" className="ui-select h-10" name="clientId" required defaultValue="" disabled={clientsQuery.isPending}>
               <option value="" disabled>Sélectionner un client</option>
               {clients.map((client) => (
                 <option key={client.id} value={client.id}>
                   {getClientName(client)}
                 </option>
               ))}
-            </Select>
-            <Select
-              label="Type de chambre"
-              name="roomTypeId"
-              required
-              value={selectedRoomTypeId}
-              onChange={(event) => {
-                const roomTypeId = event.currentTarget.value
-                const roomType = roomTypes.find(
-                  (item) => item.id === Number(roomTypeId),
-                )
-                setSelectedRoomTypeId(roomTypeId)
-                setNightlyRate(roomType ? String(roomType.baseRate) : '')
-              }}
-              disabled={roomTypesQuery.isPending}
-            >
+              </select>
+            </Field>
+            <Field label="Type de chambre" id="reservationRoomType">
+              <select
+                id="reservationRoomType"
+                className="ui-select h-10"
+                name="roomTypeId"
+                required
+                value={selectedRoomTypeId}
+                onChange={(event) => {
+                  const roomTypeId = event.currentTarget.value
+                  const roomType = roomTypes.find(
+                    (item) => item.id === Number(roomTypeId),
+                  )
+                  setSelectedRoomTypeId(roomTypeId)
+                  setNightlyRate(roomType ? String(roomType.baseRate) : '')
+                }}
+                disabled={roomTypesQuery.isPending}
+              >
               <option value="">Sélectionner un type</option>
               {roomTypes.map((roomType) => (
                 <option key={roomType.id} value={roomType.id}>
                   {roomType.name} — {formatPrice(roomType.baseRate)} / nuit
                 </option>
               ))}
-            </Select>
-            <Select
-              label="Chambre"
-              name="roomId"
-              defaultValue=""
-              disabled={!selectedRoomTypeId || roomsQuery.isPending}
-              hint="L’attribution d’une chambre est facultative."
-            >
+              </select>
+            </Field>
+            <Field label="Chambre" id="reservationRoom">
+              <select id="reservationRoom" className="ui-select h-10" name="roomId" defaultValue="" disabled={!selectedRoomTypeId || roomsQuery.isPending}>
               <option value="">Aucune chambre attribuée</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.number}
                 </option>
               ))}
-            </Select>
+              </select>
+              <span className="ui-field__hint">L’attribution d’une chambre est facultative.</span>
+            </Field>
             {roomsQuery.isError && (
-              <p role="alert">{getErrorMessage(roomsQuery.error)}</p>
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(roomsQuery.error)}</p>
             )}
             {clientsQuery.isError && (
-              <p role="alert">{getErrorMessage(clientsQuery.error)}</p>
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(clientsQuery.error)}</p>
             )}
             {roomTypesQuery.isError && (
-              <p role="alert">{getErrorMessage(roomTypesQuery.error)}</p>
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(roomTypesQuery.error)}</p>
             )}
-            <Input label="Date d’arrivée" name="checkInDate" type="date" required min={localDate()} defaultValue={localDate(1)} />
-            <Input label="Date de départ" name="checkOutDate" type="date" required min={localDate(2)} defaultValue={localDate(2)} />
-            <Input label="Adultes" name="adults" type="number" min="1" step="1" required defaultValue="1" />
-            <Input label="Enfants" name="children" type="number" min="0" step="1" required defaultValue="0" />
-            <Input label="Bébés" name="babies" type="number" min="0" step="1" required defaultValue="0" />
-            <Input
-              label="Tarif par nuit"
-              name="nightlyRate"
-              type="number"
-              min="0"
-              step="0.01"
-              required
-              value={nightlyRate}
-              onChange={(event) => setNightlyRate(event.currentTarget.value)}
-              hint="Prérempli depuis le tarif de base du type de chambre."
-            />
-            <details>
+            <Field label="Date d’arrivée" id="checkInDate">
+              <input id="checkInDate" className="ui-input h-10" name="checkInDate" type="date" required min={localDate()} defaultValue={localDate(1)} />
+            </Field>
+            <Field label="Date de départ" id="checkOutDate">
+              <input id="checkOutDate" className="ui-input h-10" name="checkOutDate" type="date" required min={localDate(2)} defaultValue={localDate(2)} />
+            </Field>
+            <Field label="Adultes" id="adults">
+              <input id="adults" className="ui-input h-10" name="adults" type="number" min="1" step="1" required defaultValue="1" />
+            </Field>
+            <Field label="Enfants" id="children">
+              <input id="children" className="ui-input h-10" name="children" type="number" min="0" step="1" required defaultValue="0" />
+            </Field>
+            <Field label="Bébés" id="babies">
+              <input id="babies" className="ui-input h-10" name="babies" type="number" min="0" step="1" required defaultValue="0" />
+            </Field>
+            <Field label="Tarif par nuit" id="nightlyRate">
+              <input
+                id="nightlyRate"
+                className="ui-input h-10"
+                name="nightlyRate"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={nightlyRate}
+                onChange={(event) => setNightlyRate(event.currentTarget.value)}
+              />
+              <span className="ui-field__hint">Prérempli depuis le tarif de base du type de chambre.</span>
+            </Field>
+            <details className="lg:col-span-2">
               <summary>Options</summary>
-              <Select label="Formule repas" name="mealPlan" defaultValue="NO_MEAL">
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Field label="Formule repas" id="mealPlan">
+                <select id="mealPlan" className="ui-select h-10" name="mealPlan" defaultValue="NO_MEAL">
                 {mealPlans.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </Select>
-              <Select label="Acompte" name="depositType" defaultValue="NO_DEPOSIT">
+                </select>
+              </Field>
+              <Field label="Acompte" id="depositType">
+                <select id="depositType" className="ui-select h-10" name="depositType" defaultValue="NO_DEPOSIT">
                 {depositTypes.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </Select>
-              <Select label="Segment de marché" name="marketSegment" defaultValue="DIRECT">
+                </select>
+              </Field>
+              <Field label="Segment de marché" id="marketSegment">
+                <select id="marketSegment" className="ui-select h-10" name="marketSegment" defaultValue="DIRECT">
                 {marketSegments.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </Select>
-              <Select label="Canal de distribution" name="distributionChannel" defaultValue="DIRECT">
+                </select>
+              </Field>
+              <Field label="Canal de distribution" id="distributionChannel">
+                <select id="distributionChannel" className="ui-select h-10" name="distributionChannel" defaultValue="DIRECT">
                 {distributionChannels.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </Select>
-              <Select label="Type de client" name="customerType" defaultValue="TRANSIENT">
+                </select>
+              </Field>
+              <Field label="Type de client" id="customerType">
+                <select id="customerType" className="ui-select h-10" name="customerType" defaultValue="TRANSIENT">
                 {customerTypes.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
-              </Select>
-              <Input label="Demandes spéciales" name="specialRequests" type="number" min="0" step="1" required defaultValue="0" />
-              <Input label="Places de parking" name="parkingSpaces" type="number" min="0" step="1" required defaultValue="0" />
+                </select>
+              </Field>
+              <Field label="Demandes spéciales" id="specialRequests">
+                <input id="specialRequests" className="ui-input h-10" name="specialRequests" type="number" min="0" step="1" required defaultValue="0" />
+              </Field>
+              <Field label="Places de parking" id="parkingSpaces">
+                <input id="parkingSpaces" className="ui-input h-10" name="parkingSpaces" type="number" min="0" step="1" required defaultValue="0" />
+              </Field>
+              </div>
             </details>
             {createReservation.error && (
-              <p role="alert">{getErrorMessage(createReservation.error)}</p>
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(createReservation.error)}</p>
             )}
           </form>
         </Dialog>
@@ -1132,13 +1247,9 @@ export default function ReservationsPage() {
           }
         >
           <form id="cancel-reservation-form" onSubmit={handleCancel}>
-            <Input
-              label="Motif de l’annulation"
-              name="reason"
-              type="text"
-              required
-              autoFocus
-            />
+            <Field label="Motif de l’annulation" id="cancelReason">
+              <input id="cancelReason" className="ui-input h-10" name="reason" type="text" required autoFocus />
+            </Field>
             {cancelReservation.error && (
               <p role="alert">{getErrorMessage(cancelReservation.error)}</p>
             )}
@@ -1152,30 +1263,73 @@ export default function ReservationsPage() {
         title="Détail de la réservation"
       >
         {reservationQuery.isPending ? (
-          <p>Chargement de la réservation…</p>
+          <div className="space-y-4" role="status" aria-label="Chargement de la réservation" aria-busy="true">
+            {[1, 2, 3].map((item) => (
+              <Card as="section" key={item}>
+                <Skeleton className="mb-4 w-1/2" height={20} />
+                <div className="space-y-3">
+                  <Skeleton className="w-full" />
+                  <Skeleton className="w-3/4" />
+                  <Skeleton className="w-2/3" />
+                </div>
+              </Card>
+            ))}
+          </div>
         ) : reservationQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(reservationQuery.error)}</p>
-            <Button
-              variant="secondary"
-              onClick={() => void reservationQuery.refetch()}
-            >
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Détail indisponible"
+              description={getErrorMessage(reservationQuery.error)}
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => void reservationQuery.refetch()}
+                >
+                  Réessayer
+                </Button>
+              }
+            />
           </div>
         ) : selectedDetails ? (
-          <>
+          <div className="space-y-4">
             <Card as="section">
-              <h3>{selectedDetails.reference ?? `Réservation #${selectedDetails.id ?? '—'}`}</h3>
-              <p><strong>Statut :</strong> {getStatusLabel(selectedDetails.status)}</p>
-              <p><strong>Client :</strong> {getClientName(selectedDetails.client)}</p>
-              <p><strong>Pays de résidence :</strong> {getCountryName(selectedDetails.client?.country ?? '')}</p>
-              <p><strong>Type de chambre :</strong> {selectedDetails.roomType?.name ?? '—'}</p>
-              <p><strong>Chambre :</strong> {selectedDetails.room?.number ?? 'Non attribuée'}</p>
-              <p><strong>Séjour :</strong> {formatDate(selectedDetails.checkInDate)} – {formatDate(selectedDetails.checkOutDate)}</p>
-              <p><strong>Voyageurs :</strong> {selectedDetails.adults} adulte(s), {selectedDetails.children} enfant(s), {selectedDetails.babies} bébé(s)</p>
-              <p><strong>Tarif par nuit :</strong> {formatPrice(selectedDetails.nightlyRate)}</p>
-              <p><strong>Total :</strong> {formatPrice(selectedDetails.totalPrice)}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="mb-1 text-sm text-[var(--color-text-muted)]">Réservation</p>
+                  <h3 className="mb-0">{selectedDetails.reference ?? `#${selectedDetails.id ?? '—'}`}</h3>
+                </div>
+                <Badge
+                  tone={
+                    selectedDetails.status === 'CONFIRMED'
+                      ? 'success'
+                      : selectedDetails.status === 'CANCELED' || selectedDetails.status === 'NO_SHOW'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {getStatusLabel(selectedDetails.status)}
+                </Badge>
+              </div>
+            </Card>
+            <Card as="section">
+              <h3 className="mb-4">Séjour</h3>
+              <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div><dt className="text-[var(--color-text-muted)]">Dates</dt><dd className="m-0 font-medium">{formatDate(selectedDetails.checkInDate)} – {formatDate(selectedDetails.checkOutDate)}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Type de chambre</dt><dd className="m-0 font-medium">{selectedDetails.roomType?.name ?? '—'}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Chambre</dt><dd className="m-0 font-medium">{selectedDetails.room?.number ?? 'Non attribuée'}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Voyageurs</dt><dd className="m-0 font-medium">{selectedDetails.adults} adulte(s), {selectedDetails.children} enfant(s), {selectedDetails.babies} bébé(s)</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Tarif par nuit</dt><dd className="m-0 font-medium">{formatPrice(selectedDetails.nightlyRate)}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Total</dt><dd className="m-0 font-medium">{formatPrice(selectedDetails.totalPrice)}</dd></div>
+              </dl>
+            </Card>
+            <Card as="section">
+              <h3 className="mb-4">Client</h3>
+              <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div><dt className="text-[var(--color-text-muted)]">Nom</dt><dd className="m-0 font-medium">{getClientName(selectedDetails.client)}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Pays de résidence</dt><dd className="m-0 font-medium">{selectedDetails.client?.country ? getCountryName(selectedDetails.client.country) : '—'}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">E-mail</dt><dd className="m-0 font-medium">{selectedDetails.client?.email ?? '—'}</dd></div>
+                <div><dt className="text-[var(--color-text-muted)]">Téléphone</dt><dd className="m-0 font-medium">{selectedDetails.client?.phone ?? '—'}</dd></div>
+              </dl>
             </Card>
             {canManageReservations && selectedDetails.id !== undefined && (
               <ReservationPayments
@@ -1184,27 +1338,59 @@ export default function ReservationsPage() {
               />
             )}
             <Card as="section">
-              <h3>Score d’annulation</h3>
-              <p><CancellationScore reservation={selectedDetails} /></p>
-              {selectedDetails.prediction?.riskLevel && (
-                <p>
-                  <strong>Niveau de risque :</strong>{' '}
-                  {riskLabels[selectedDetails.prediction.riskLevel]}
-                </p>
+              <h3 className="mb-4">Score d’annulation</h3>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="mb-1 text-sm text-[var(--color-text-muted)]">Probabilité calculée</p>
+                  <strong className="text-xl"><CancellationScore reservation={selectedDetails} /></strong>
+                </div>
+                {selectedDetails.prediction?.riskLevel && (
+                  <Badge
+                    tone={
+                      selectedDetails.prediction.riskLevel === 'HIGH'
+                        ? 'danger'
+                        : selectedDetails.prediction.riskLevel === 'MEDIUM'
+                          ? 'warning'
+                          : 'success'
+                    }
+                  >
+                    Risque {riskLabels[selectedDetails.prediction.riskLevel].toLowerCase()}
+                  </Badge>
+                )}
+              </div>
+              {typeof selectedDetails.prediction?.cancellationProbability === 'number' && (
+                <ProgressBar
+                  label="Probabilité d’annulation"
+                  max={1}
+                  value={selectedDetails.prediction.cancellationProbability}
+                  tone={
+                    selectedDetails.prediction.cancellationProbability < 0.3
+                      ? 'success'
+                      : selectedDetails.prediction.cancellationProbability < 0.6
+                        ? 'neutral'
+                        : 'danger'
+                  }
+                />
               )}
               {selectedDetails.prediction?.computedAt && (
-                <p>
-                  <strong>Calculé le :</strong>{' '}
+                <p className="mt-3 text-sm text-[var(--color-text-muted)]">
+                  Calculé le{' '}
                   {new Intl.DateTimeFormat('fr-FR', {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   }).format(new Date(selectedDetails.prediction.computedAt))}
                 </p>
               )}
-              <h4>Principaux facteurs d’influence</h4>
+              <h4 className="mt-5">Principaux facteurs d’influence</h4>
               <PredictionFactorList prediction={selectedDetails.prediction} />
-              {canManageReservations && selectedDetails.id !== undefined && (
+              {recomputePrediction.error && (
+                <p role="alert">{getErrorMessage(recomputePrediction.error)}</p>
+              )}
+            </Card>
+            {(canManageReservations && selectedDetails.id !== undefined) && (
+              <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--color-border)] pt-4">
                 <Button
+                  variant="secondary"
                   onClick={() => {
                     const id = selectedDetails.id
                     if (id !== undefined) recomputePrediction.mutate(id)
@@ -1215,22 +1401,22 @@ export default function ReservationsPage() {
                     ? 'Recalcul en cours…'
                     : 'Recalculer le score'}
                 </Button>
-              )}
-              {recomputePrediction.error && (
-                <p role="alert">{getErrorMessage(recomputePrediction.error)}</p>
-              )}
-            </Card>
-            {canManageReservations && selectedDetails.status === 'CONFIRMED' && (
-              <Button
-                variant="danger"
-                onClick={() => openCancelDialog(selectedDetails)}
-              >
-                Annuler cette réservation
-              </Button>
+                {selectedDetails.status === 'CONFIRMED' && (
+                <Button
+                  variant="danger"
+                  onClick={() => openCancelDialog(selectedDetails)}
+                >
+                  Annuler cette réservation
+                </Button>
+                )}
+              </div>
             )}
-          </>
+          </div>
         ) : (
-          <p>Aucune réservation sélectionnée.</p>
+          <EmptyState
+            title="Aucune réservation sélectionnée"
+            description="Sélectionnez une réservation dans la liste pour consulter ses détails."
+          />
         )}
       </Drawer>
     </section>

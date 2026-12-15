@@ -6,9 +6,10 @@ import {
   Card,
   DataTable,
   Dialog,
+  EmptyState,
+  Field,
   Input,
   PageHeader,
-  Select,
   type DataTableColumn,
 } from '@/components/ui'
 import { countryOptions, getCountryName } from '@/constants/countries'
@@ -145,7 +146,7 @@ export default function ClientsPage() {
       key: 'id',
       header: 'Actions',
       render: (_value, clientData) => (
-        <>
+        <div className="flex items-center justify-end gap-2">
           {canEditClients && (
             <Button
               variant="secondary"
@@ -168,7 +169,7 @@ export default function ClientsPage() {
               Supprimer
             </Button>
           )}
-        </>
+        </div>
       ),
     },
   ]
@@ -180,7 +181,7 @@ export default function ClientsPage() {
   }, [clientsQuery.data, page, totalPages])
 
   return (
-    <section>
+    <section className="space-y-4">
       <PageHeader
         title="Clients"
         description="Consultez et gérez les clients de l’établissement."
@@ -195,27 +196,49 @@ export default function ClientsPage() {
         <p role="alert">{getErrorMessage(deleteClient.error)}</p>
       )}
 
-      <Card as="section">
+      <Card as="section" padding="sm">
+        <div className="flex flex-wrap items-end gap-3">
         <Input
           label="Rechercher un client"
           type="search"
           value={search}
           placeholder="Nom ou e-mail"
+          className="h-10"
+          wrapperClassName="min-w-60 flex-1"
           onChange={(event) => {
             setSearch(event.currentTarget.value)
             setPage(0)
           }}
         />
+          <Button
+            variant="secondary"
+            className="h-10"
+            onClick={() => {
+              setSearch('')
+              setPage(0)
+            }}
+            disabled={!search}
+          >
+            Réinitialiser
+          </Button>
+        </div>
+      </Card>
 
+      <Card as="section" padding="sm">
         {clientsQuery.isError ? (
           <div role="alert">
-            <p>{getErrorMessage(clientsQuery.error)}</p>
-            <Button
-              variant="secondary"
-              onClick={() => void clientsQuery.refetch()}
-            >
-              Réessayer
-            </Button>
+            <EmptyState
+              title="Clients indisponibles"
+              description={getErrorMessage(clientsQuery.error)}
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => void clientsQuery.refetch()}
+                >
+                  Réessayer
+                </Button>
+              }
+            />
           </div>
         ) : (
           <DataTable
@@ -230,6 +253,31 @@ export default function ClientsPage() {
               search.trim()
                 ? 'Aucun client ne correspond à cette recherche.'
                 : 'Aucun client à afficher.'
+            }
+            emptyState={
+              <EmptyState
+                title={search.trim() ? 'Aucun résultat' : 'Aucun client'}
+                description={
+                  search.trim()
+                    ? 'Aucun client ne correspond à cette recherche.'
+                    : 'Les clients apparaîtront ici dès leur création.'
+                }
+                action={
+                  search.trim() ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setSearch('')
+                        setPage(0)
+                      }}
+                    >
+                      Réinitialiser la recherche
+                    </Button>
+                  ) : canEditClients ? (
+                    <Button onClick={openCreateDialog}>Créer un client</Button>
+                  ) : undefined
+                }
+              />
             }
             caption="Liste des clients"
           />
@@ -287,45 +335,59 @@ export default function ClientsPage() {
             </>
           }
         >
-          <form id="client-form" onSubmit={handleSubmit}>
-            <Input
-              label="Prénom"
-              name="firstName"
-              type="text"
-              required
-              autoComplete="given-name"
-              defaultValue={editingClient?.firstName ?? ''}
-              autoFocus
-              onInput={(event) => event.currentTarget.setCustomValidity('')}
-            />
-            <Input
-              label="Nom"
-              name="lastName"
-              type="text"
-              required
-              autoComplete="family-name"
-              defaultValue={editingClient?.lastName ?? ''}
-              onInput={(event) => event.currentTarget.setCustomValidity('')}
-            />
-            <Input
-              label="E-mail"
-              name="email"
-              type="email"
-              autoComplete="email"
-              defaultValue={editingClient?.email ?? ''}
-            />
-            <Input
-              label="Téléphone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              defaultValue={editingClient?.phone ?? ''}
-            />
-            <Select
-              label="Pays"
-              name="country"
-              defaultValue={editingClient?.country ?? ''}
-            >
+          <form id="client-form" className="grid grid-cols-1 gap-4 lg:grid-cols-2" onSubmit={handleSubmit}>
+            <Field label="Prénom" id="firstName">
+              <input
+                id="firstName"
+                className="ui-input h-10"
+                name="firstName"
+                type="text"
+                required
+                autoComplete="given-name"
+                defaultValue={editingClient?.firstName ?? ''}
+                autoFocus
+                onInput={(event) => event.currentTarget.setCustomValidity('')}
+              />
+            </Field>
+            <Field label="Nom" id="lastName">
+              <input
+                id="lastName"
+                className="ui-input h-10"
+                name="lastName"
+                type="text"
+                required
+                autoComplete="family-name"
+                defaultValue={editingClient?.lastName ?? ''}
+                onInput={(event) => event.currentTarget.setCustomValidity('')}
+              />
+            </Field>
+            <Field label="E-mail" id="email">
+              <input
+                id="email"
+                className="ui-input h-10"
+                name="email"
+                type="email"
+                autoComplete="email"
+                defaultValue={editingClient?.email ?? ''}
+              />
+            </Field>
+            <Field label="Téléphone" id="phone">
+              <input
+                id="phone"
+                className="ui-input h-10"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                defaultValue={editingClient?.phone ?? ''}
+              />
+            </Field>
+            <Field label="Pays" id="country">
+              <select
+                id="country"
+                className="ui-select h-10"
+                name="country"
+                defaultValue={editingClient?.country ?? ''}
+              >
               <option value="">Sélectionnez un pays</option>
               {editingClient?.country &&
                 !countryOptions.some(({ code }) => code === editingClient.country) && (
@@ -336,9 +398,10 @@ export default function ClientsPage() {
               {countryOptions.map(({ code, name }) => (
                 <option key={code} value={code}>{name}</option>
               ))}
-            </Select>
+              </select>
+            </Field>
             {saveError && (
-              <p role="alert">{getErrorMessage(saveError)}</p>
+              <p className="lg:col-span-2" role="alert">{getErrorMessage(saveError)}</p>
             )}
           </form>
         </Dialog>
