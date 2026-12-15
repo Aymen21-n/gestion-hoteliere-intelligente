@@ -1,11 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Skeleton } from './Skeleton'
 
 export type DataTableColumn<T> = {
   key: keyof T
   header: ReactNode
   render?: (value: T[keyof T], row: T) => ReactNode
   sortable?: boolean
+  align?: 'left' | 'center' | 'right'
   sortValue?: (row: T) => string | number | Date | null | undefined
 }
 
@@ -44,6 +46,10 @@ function toSortableValue(value: unknown): string | number | Date | null | undefi
   return String(value)
 }
 
+/**
+ * Affiche des données triables et paginées dans un tableau accessible.
+ * Indique l'alignement numérique avec `align: 'right'` sur la colonne concernée.
+ */
 export function DataTable<T>({
   columns,
   data,
@@ -104,6 +110,7 @@ export function DataTable<T>({
                   <th
                     key={String(column.key)}
                     scope="col"
+                    style={{ textAlign: column.align ?? 'left' }}
                     aria-sort={
                       column.sortable && isSorted
                         ? sortDirection === 'asc'
@@ -140,7 +147,7 @@ export function DataTable<T>({
                 <tr key={`skeleton-${rowIndex}`} aria-hidden="true">
                   {columns.map((column, columnIndex) => (
                     <td key={`${String(column.key)}-${columnIndex}`}>
-                      <span className="ui-skeleton" />
+                      <Skeleton className="ui-data-table__skeleton" />
                     </td>
                   ))}
                 </tr>
@@ -155,7 +162,7 @@ export function DataTable<T>({
               visibleData.map((row, rowIndex) => (
                 <tr key={rowKey ? rowKey(row, rowIndex) : rowIndex}>
                   {columns.map((column) => (
-                    <td key={String(column.key)}>
+                    <td key={String(column.key)} style={{ textAlign: column.align ?? 'left' }}>
                       {column.render
                         ? column.render(row[column.key], row)
                         : String(row[column.key] ?? '—')}

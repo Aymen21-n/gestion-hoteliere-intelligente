@@ -3,14 +3,34 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter Variable', Inter, sans-serif;
-  --font-display: 'Fraunces Variable', Fraunces, Georgia, serif;
-  --color-ink: #172a3a;
-  --color-brass: #a98651;
-  --color-parchment: #f7f5f0;
-  --color-success: #547866;
-  --color-warning: #9b7741;
-  --color-danger: #a65c55;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-serif: var(--font-heading);
+  --color-ink: var(--color-primary);
+  --color-brass: var(--color-accent);
+  --color-parchment: var(--color-bg);
+  --color-status-success: var(--color-success);
+  --color-status-warning: var(--color-warning);
+  --color-status-danger: var(--color-danger);
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+  --spacing-9: var(--space-9);
+  --spacing-10: var(--space-10);
+  --spacing-11: var(--space-11);
+  --spacing-12: var(--space-12);
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-base: var(--font-size-md);
+  --text-lg: var(--font-size-lg);
+  --text-xl: var(--font-size-xl);
+  --text-2xl: var(--font-size-2xl);
+  --text-3xl: var(--font-size-3xl);
 }
 
 :root {
@@ -18,13 +38,17 @@
   --color-bg: #f7f5f0;
   --color-surface: #fffefa;
   --color-surface-muted: #f0eee8;
+  --color-surface-border: #e6e2d9;
   --color-text: #28313a;
   --color-text-muted: #737a7e;
   --color-primary: #172a3a;
   --color-primary-hover: #233d50;
+  --color-on-primary: #fffefa;
+  --color-on-danger: #fffefa;
   --color-accent: #a98651;
   --color-accent-soft: #f2eadc;
-  --color-border: #e6e2d9;
+  --color-border: var(--color-surface-border);
+  --border-width-thin: 1px;
   --color-success: #547866;
   --color-success-soft: #e8f0eb;
   --color-warning: #8d6a36;
@@ -33,10 +57,27 @@
   --color-danger-soft: #f7e9e7;
   --color-info: #4a6d83;
   --color-info-soft: #e9f0f3;
+  --color-chart-1: #526a79;
+  --color-chart-2: #a98651;
+  --color-chart-3: #547866;
+  --color-chart-4: #8d6a36;
+  --color-chart-5: #a3524b;
+  --color-chart-6: #78838b;
+  --color-sidebar-bg: #172a3a;
+  --color-sidebar-text: #e8e8e2;
+  --color-sidebar-muted: #aab3b5;
+  --color-sidebar-link: #c2cbcc;
+  --color-sidebar-hover: rgb(255 255 255 / 7%);
+  --color-sidebar-active: rgb(197 166 116 / 12%);
+  --color-overlay: rgb(11 20 27 / 48%);
+  --color-overlay-shadow: rgb(12 22 30 / 48%);
   --radius-sm: 0.5rem;
   --radius-md: 0.8rem;
   --radius-lg: 1.15rem;
   --radius-xl: 1.6rem;
+  --radius-icon: 0.6875rem;
+  --radius-circle: 50%;
+  --radius-none: 0;
   --radius-pill: 999px;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -44,15 +85,31 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
+  --space-9: 2.25rem;
   --space-10: 2.5rem;
+  --space-11: 2.75rem;
   --space-12: 3rem;
-  --shadow-soft: 0 8px 26px rgb(35 42 46 / 6%);
-  --shadow-card: 0 16px 42px rgb(35 42 46 / 8%);
-  --shadow-overlay: 0 28px 80px rgb(12 22 30 / 24%);
+  --shadow-card: 0 8px 26px rgb(35 42 46 / 6%);
+  --shadow-hover: 0 16px 42px rgb(35 42 46 / 10%);
+  --shadow-modal: 0 28px 80px rgb(12 22 30 / 24%);
+  --shadow-soft: var(--shadow-card);
+  --shadow-overlay: var(--shadow-modal);
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.25rem;
   --space-page: clamp(1.25rem, 3vw, 2.75rem);
   --font-body: 'Inter Variable', Inter, sans-serif;
   --font-heading: 'Fraunces Variable', Fraunces, Georgia, serif;
+  --motion-duration: 180ms;
+  --motion-duration-fast: 140ms;
+  --motion-duration-shimmer: 1.4s;
+  --motion-easing: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   font-family: var(--font-body);
   font-synthesis: none;
@@ -68,13 +125,17 @@
   --color-bg: #121b22;
   --color-surface: #1b2730;
   --color-surface-muted: #24323c;
+  --color-surface-border: #35434c;
   --color-text: #e9e8e2;
   --color-text-muted: #aab2b5;
   --color-primary: #b6c8d1;
   --color-primary-hover: #d3e0e5;
+  --color-on-primary: #172a3a;
+  --color-on-danger: #172a3a;
   --color-accent: #c5a674;
   --color-accent-soft: #3a342a;
-  --color-border: #35434c;
+  --color-border: var(--color-surface-border);
+  --border-width-thin: 1px;
   --color-success: #8eb6a0;
   --color-success-soft: #293d34;
   --color-warning: #d0ad72;
@@ -83,9 +144,33 @@
   --color-danger-soft: #432d2d;
   --color-info: #9ab8c8;
   --color-info-soft: #293943;
-  --shadow-soft: 0 8px 26px rgb(0 0 0 / 18%);
-  --shadow-card: 0 16px 42px rgb(0 0 0 / 22%);
-  --shadow-overlay: 0 28px 80px rgb(0 0 0 / 48%);
+  --color-chart-1: #9ab8c8;
+  --color-chart-2: #c5a674;
+  --color-chart-3: #8eb6a0;
+  --color-chart-4: #d0ad72;
+  --color-chart-5: #dd9690;
+  --color-chart-6: #aab2b5;
+  --color-sidebar-bg: #10191f;
+  --color-sidebar-text: #e8e8e2;
+  --color-sidebar-muted: #aab3b5;
+  --color-sidebar-link: #c2cbcc;
+  --color-sidebar-hover: rgb(255 255 255 / 7%);
+  --color-sidebar-active: rgb(197 166 116 / 12%);
+  --color-overlay: rgb(11 20 27 / 68%);
+  --color-overlay-shadow: rgb(12 22 30 / 62%);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.8rem;
+  --radius-lg: 1.15rem;
+  --radius-xl: 1.6rem;
+  --radius-icon: 0.6875rem;
+  --radius-circle: 50%;
+  --radius-none: 0;
+  --radius-pill: 999px;
+  --shadow-card: 0 8px 26px rgb(0 0 0 / 18%);
+  --shadow-hover: 0 16px 42px rgb(0 0 0 / 28%);
+  --shadow-modal: 0 28px 80px rgb(0 0 0 / 48%);
+  --shadow-soft: var(--shadow-card);
+  --shadow-overlay: var(--shadow-modal);
 }
 
 * {
@@ -105,7 +190,7 @@ body {
   font: 400 0.9375rem/1.6 var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
-  transition: color 180ms ease, background-color 180ms ease;
+  transition: color var(--motion-duration) var(--motion-easing), background-color var(--motion-duration) var(--motion-easing);
 }
 
 button,
@@ -124,8 +209,8 @@ a {
 }
 
 ::selection {
-  color: #fffefa;
-  background: #526a79;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 :focus-visible {

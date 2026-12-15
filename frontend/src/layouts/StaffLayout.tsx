@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
 import {
   BedDouble,
@@ -45,6 +45,7 @@ export default function StaffLayout() {
   const { logout, role, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const reduceMotion = useReducedMotion()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
@@ -147,10 +148,10 @@ export default function StaffLayout() {
             <motion.div
               key={location.pathname}
               className="page-transition"
-              initial={{ opacity: 0, y: 7 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 7 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
             >
               <Outlet />
             </motion.div>

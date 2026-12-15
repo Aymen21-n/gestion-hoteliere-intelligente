@@ -11,6 +11,10 @@ type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   wrapperClassName?: string
 }
 
+/**
+ * Propose un choix natif avec libellé, aide et retour de validation.
+ * Les options sont fournies comme enfants du composant.
+ */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(
     { label, hint, error, id, className = '', wrapperClassName = '', children, ...props },

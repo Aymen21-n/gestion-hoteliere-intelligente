@@ -6,6 +6,10 @@ type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
   tone?: BadgeTone
 }
 
+/**
+ * Signale un état bref avec un fond doux et un contraste adapté au thème.
+ * Choisis le ton selon l'état : neutral, success, warning, danger ou info.
+ */
 export function Badge({
   tone = 'neutral',
   className = '',

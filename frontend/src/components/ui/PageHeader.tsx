@@ -7,6 +7,10 @@ type PageHeaderProps = {
   actions?: ReactNode
 }
 
+/**
+ * Présente le contexte, le titre et le sous-titre d'une page.
+ * Place les actions principales dans la zone alignée à droite.
+ */
 export function PageHeader({
   title,
   description,

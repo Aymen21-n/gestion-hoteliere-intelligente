@@ -8,6 +8,10 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   wrapperClassName?: string
 }
 
+/**
+ * Saisit une valeur dans un contrôle texte avec libellé et retours facultatifs.
+ * Utilise hint et error pour annoncer l'aide et l'état de validation.
+ */
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   function Input(
     { label, hint, error, endAdornment, id, className = '', wrapperClassName = '', style, ...props },
