@@ -1,6 +1,14 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CalendarDays, Check, CircleCheck, Download, Search } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  CircleCheck,
+  Download,
+  Minus,
+  Plus,
+  Search,
+} from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiRequestError } from '@/api'
 import { formatCurrency } from '@/lib/formatCurrency'
@@ -152,6 +160,18 @@ function getInvoiceFilename(invoice: ClientInvoice) {
 
 export default function ReservationDraftPage() {
   const [searchParams] = useSearchParams()
+  const roomTypeIdValue = searchParams.get('roomTypeId')
+  const roomTypeId = roomTypeIdValue ? Number(roomTypeIdValue) : Number.NaN
+  const checkIn = searchParams.get('checkIn')
+  const checkOut = searchParams.get('checkOut')
+  const guestCountValue = searchParams.get('guests')
+  const guestCount = guestCountValue ? Number(guestCountValue) : Number.NaN
+  const roomCapacityValue = searchParams.get('roomCapacity')
+  const parsedRoomCapacity = roomCapacityValue ? Number(roomCapacityValue) : Number.NaN
+  const roomCapacity =
+    Number.isInteger(parsedRoomCapacity) && parsedRoomCapacity > 0
+      ? parsedRoomCapacity
+      : guestCount
   const navigate = useNavigate()
   const prefersReducedMotion = useReducedMotion()
   const createReservation = useCreateMyReservation()
@@ -163,16 +183,12 @@ export default function ReservationDraftPage() {
   const [reservation, setReservation] = useState<ClientReservation | null>(null)
   const [payment, setPayment] = useState<ClientPayment | null>(null)
   const [paymentOption, setPaymentOption] = useState<PaymentOption>('FULL')
+  const [adults, setAdults] = useState(() => Math.min(guestCount, roomCapacity))
+  const [children, setChildren] = useState(0)
   const [cardNumber, setCardNumber] = useState('')
   const [cardError, setCardError] = useState('')
   const [gatewayError, setGatewayError] = useState('')
 
-  const roomTypeIdValue = searchParams.get('roomTypeId')
-  const roomTypeId = roomTypeIdValue ? Number(roomTypeIdValue) : Number.NaN
-  const checkIn = searchParams.get('checkIn')
-  const checkOut = searchParams.get('checkOut')
-  const guestCountValue = searchParams.get('guests')
-  const guestCount = guestCountValue ? Number(guestCountValue) : Number.NaN
   const roomName = searchParams.get('roomName') || 'Chambre sélectionnée'
   const estimatedTotalValue = searchParams.get('estimatedTotal')
   const estimatedTotal =
@@ -190,6 +206,12 @@ export default function ReservationDraftPage() {
       Number.isInteger(guestCount) &&
       guestCount > 0,
   )
+  const isGuestCountValid =
+    Number.isInteger(adults) &&
+    adults >= 1 &&
+    Number.isInteger(children) &&
+    children >= 0 &&
+    adults + children <= roomCapacity
   const nights =
     checkIn && checkOut ? getNights(checkIn, checkOut) : 0
   const invoices = useMyInvoices(step === 4 && reservation?.id !== undefined)
@@ -198,15 +220,20 @@ export default function ReservationDraftPage() {
   )
 
   function submitReservation() {
-    if (!hasReservationDetails || !checkIn || !checkOut) return
+    if (
+      !hasReservationDetails ||
+      !isGuestCountValid ||
+      !checkIn ||
+      !checkOut
+    ) return
 
     createReservation.mutate(
       {
         roomTypeId,
         checkInDate: checkIn,
         checkOutDate: checkOut,
-        adults: guestCount,
-        children: 0,
+        adults,
+        children,
       },
       {
         onSuccess: (createdReservation) => {
@@ -419,7 +446,8 @@ export default function ReservationDraftPage() {
               <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
                 <SummaryItem label="Type de chambre">{roomName}</SummaryItem>
                 <SummaryItem label="Personnes">
-                  {guestCount} adulte{guestCount > 1 ? 's' : ''}, 0 enfant
+                  {adults} adulte{adults > 1 ? 's' : ''}, {children} enfant
+                  {children > 1 ? 's' : ''}
                 </SummaryItem>
                 <SummaryItem label="Arrivée">
                   {checkIn ? formatDate(checkIn) : '—'}
@@ -472,7 +500,8 @@ export default function ReservationDraftPage() {
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                   <SummaryItem label="Type de chambre">{roomName}</SummaryItem>
                   <SummaryItem label="Personnes">
-                    {guestCount} adulte{guestCount > 1 ? 's' : ''}, 0 enfant
+                    {adults} adulte{adults > 1 ? 's' : ''}, {children} enfant
+                    {children > 1 ? 's' : ''}
                   </SummaryItem>
                   <SummaryItem label="Arrivée">
                     {checkIn ? formatDate(checkIn) : '—'}
@@ -491,11 +520,73 @@ export default function ReservationDraftPage() {
                   className="mt-6 text-sm"
                   style={{ color: 'var(--color-text-muted)' }}
                 >
-                  Le prix définitif sera calculé par le serveur lors de la
-                  confirmation de la réservation.
+                  Cette estimation reste celle des disponibilités. Le prix définitif sera confirmé
+                  à la création.
                 </p>
 
                 <form className="mt-6 space-y-4" onSubmit={handleCreateReservation}>
+                  <fieldset
+                    className="space-y-4"
+                    disabled={createReservation.isPending}
+                  >
+                    <legend className="font-medium">
+                      Voyageurs (capacité : {roomCapacity} personne
+                      {roomCapacity > 1 ? 's' : ''})
+                    </legend>
+                    {[
+                      {
+                        label: 'Adultes',
+                        value: adults,
+                        decrease: () =>
+                          setAdults((count) => Math.max(1, count - 1)),
+                        increase: () => setAdults((count) => count + 1),
+                        canDecrease: adults > 1,
+                      },
+                      {
+                        label: 'Enfants',
+                        value: children,
+                        decrease: () =>
+                          setChildren((count) => Math.max(0, count - 1)),
+                        increase: () => setChildren((count) => count + 1),
+                        canDecrease: children > 0,
+                      },
+                    ].map((traveler) => (
+                      <div
+                        key={traveler.label}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <span className="font-medium">{traveler.label}</span>
+                        <div className="flex items-center gap-3">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Diminuer le nombre de ${traveler.label.toLowerCase()}`}
+                            disabled={!traveler.canDecrease}
+                            onClick={traveler.decrease}
+                          >
+                            <Minus size={16} aria-hidden="true" />
+                          </Button>
+                          <span
+                            className="min-w-6 text-center font-semibold"
+                            aria-live="polite"
+                          >
+                            {traveler.value}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Augmenter le nombre de ${traveler.label.toLowerCase()}`}
+                            disabled={adults + children >= roomCapacity}
+                            onClick={traveler.increase}
+                          >
+                            <Plus size={16} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </fieldset>
                   <ApiErrorAlert
                     error={createReservation.error}
                     onRetry={submitReservation}
@@ -511,7 +602,9 @@ export default function ReservationDraftPage() {
                     </Button>
                     <Button
                       type="submit"
-                      disabled={createReservation.isPending}
+                      disabled={
+                        createReservation.isPending || !isGuestCountValid
+                      }
                       aria-busy={createReservation.isPending}
                     >
                       {createReservation.isPending

@@ -67,6 +67,7 @@ export default function AvailabilityPage() {
   function handleReserve(
     roomTypeId: number | undefined,
     roomName: string | undefined,
+    roomCapacity: number | undefined,
     estimatedTotal: number | undefined,
   ) {
     if (roomTypeId === undefined || !search) return
@@ -77,6 +78,7 @@ export default function AvailabilityPage() {
       checkOut: search.checkOut,
       guests: String(search.guests),
       roomName: roomName ?? '',
+      roomCapacity: String(roomCapacity ?? ''),
       estimatedTotal: estimatedTotal === undefined ? '' : String(estimatedTotal),
     })
     navigate(`/client/reserver?${params.toString()}`)
@@ -284,7 +286,12 @@ export default function AvailabilityPage() {
                           className="mt-auto"
                           disabled={!canReserve}
                           onClick={() =>
-                            handleReserve(room.roomTypeId, room.name, room.totalPrice)
+                            handleReserve(
+                              room.roomTypeId,
+                              room.name,
+                              room.maxGuests,
+                              room.totalPrice,
+                            )
                           }
                         >
                           Réserver <ArrowRight size={17} />
