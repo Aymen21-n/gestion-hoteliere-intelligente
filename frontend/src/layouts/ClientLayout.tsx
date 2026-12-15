@@ -20,9 +20,9 @@ export default function ClientLayout() {
     <div className="client-main">
       <a className="skip-link" href="#main-content">Aller au contenu</a>
       <header className="client-header">
-        <NavLink className="brand-lockup brand-lockup--client" to="/client" aria-label="Maison Aurelia, accueil client">
+        <NavLink className="brand-lockup brand-lockup--client" to="/client" aria-label="Hotelia, accueil client">
           <span className="brand-mark"><span /></span>
-          <span className="brand-name">Maison <em>Aurelia</em><small>VOTRE MAISON, LOIN DE CHEZ VOUS</small></span>
+          <span className="brand-name">Hotelia<small>VOTRE MAISON, LOIN DE CHEZ VOUS</small></span>
         </NavLink>
         <button
           className="mobile-menu-toggle client-menu-toggle"

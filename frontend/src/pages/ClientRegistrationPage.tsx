@@ -133,7 +133,7 @@ export default function ClientRegistrationPage() {
   return (
     <main className="login-page" id="main-content">
       <a className="skip-link" href="#registration-form">Aller au formulaire d’inscription</a>
-      <section className="login-visual" aria-label="Maison Aurelia">
+      <section className="login-visual" aria-label="Hotelia">
         <div className="login-visual__art" aria-hidden="true">
           <div className="login-visual__arch login-visual__arch--back" />
           <div className="login-visual__arch login-visual__arch--front" />
@@ -159,7 +159,7 @@ export default function ClientRegistrationPage() {
           <span className="login-form__icon"><UserRound size={20} /></span>
           <p className="login-eyebrow login-eyebrow--muted">ESPACE CLIENT</p>
           <h1>Créer votre <em>compte.</em></h1>
-          <p className="login-form__intro">Rejoignez Maison Aurelia pour préparer votre prochain séjour.</p>
+          <p className="login-form__intro">Rejoignez Hotelia pour préparer votre prochain séjour.</p>
           <form
             className="login-form"
             id="registration-form"
@@ -277,7 +277,7 @@ export default function ClientRegistrationPage() {
           <p>Déjà un compte ? <Link to="/login">Se connecter</Link></p>
         </div>
         <footer className="login-panel__footer">
-          <span>© Maison Aurelia</span>
+          <span>© Hotelia</span>
           <span>Une attention, toujours.</span>
         </footer>
       </section>
@@ -289,7 +289,7 @@ function NavBrand({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`brand-lockup login-brand${compact ? ' login-brand--compact' : ''}`}>
       <span className="brand-mark"><span /></span>
-      <span className="brand-name">Maison <em>Aurelia</em><small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
+      <span className="brand-name">Hotelia<small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
     </div>
   )
 }

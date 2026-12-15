@@ -64,9 +64,9 @@ export default function StaffLayout() {
         />
       )}
       <aside className={`staff-sidebar${isMobileOpen ? ' staff-sidebar--open' : ''}`}>
-        <NavLink className="brand-lockup" to="/staff" aria-label="Maison Aurelia, accueil staff">
+        <NavLink className="brand-lockup" to="/staff" aria-label="Hotelia, accueil staff">
           <span className="brand-mark"><span /></span>
-          <span className="brand-name">Maison <em>Aurelia</em><small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
+          <span className="brand-name">Hotelia<small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
         </NavLink>
         <div className="staff-sidebar__section-label">ESPACE HÔTEL</div>
         <nav className="staff-navigation" aria-label="Navigation staff">
@@ -117,7 +117,7 @@ export default function StaffLayout() {
             >
               {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
-            <div className="staff-breadcrumb"><span>Maison Aurelia</span><ChevronLeft size={14} className="breadcrumb-separator" /><strong>Espace hôtelier</strong></div>
+            <div className="staff-breadcrumb"><span>Hotelia</span><ChevronLeft size={14} className="breadcrumb-separator" /><strong>Espace hôtelier</strong></div>
           </div>
           <div className="staff-header__actions">
             <ThemeToggle />
