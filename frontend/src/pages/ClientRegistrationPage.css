@@ -1,0 +1,39 @@
+#registration-form {
+  gap: var(--space-4);
+}
+
+.registration-name-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.registration-title {
+  margin-block: 0;
+}
+
+.registration-password-toggle {
+  min-width: var(--space-8);
+  padding-inline: var(--space-2);
+}
+
+.registration-login-link {
+  margin-block: var(--space-6) 0;
+  text-align: center;
+}
+
+.registration-login-link a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.registration-login-link a:hover,
+.registration-login-link a:focus-visible {
+  text-decoration: underline;
+}
+
+@media (max-width: 40rem) {
+  .registration-name-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, UserRound } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/useAuth'
 import { ApiRequestError } from '@/api'
 import type { components } from '@/api/schema'
 import { Button, Input, ThemeToggle } from '@/components/ui'
+import { countryOptions } from '@/constants/countries'
+import './ClientRegistrationPage.css'
 
 type RegistrationRequest = components['schemas']['ClientRegistrationRequest']
 type RegistrationField = keyof RegistrationRequest
@@ -28,6 +30,8 @@ export default function ClientRegistrationPage() {
   const [country, setCountry] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -56,13 +60,29 @@ export default function ClientRegistrationPage() {
     setError(null)
   }
 
+  function updatePasswordConfirmationError(nextPassword: string, nextConfirmation: string) {
+    setFieldErrors((current) => {
+      if (nextConfirmation && nextPassword !== nextConfirmation) {
+        return {
+          ...current,
+          passwordConfirmation: 'Les mots de passe ne correspondent pas',
+        }
+      }
+
+      if (!current.passwordConfirmation) return current
+      const next = { ...current }
+      delete next.passwordConfirmation
+      return next
+    })
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
     setFieldErrors({})
 
     if (password !== passwordConfirmation) {
-      setFieldErrors({ passwordConfirmation: 'Les mots de passe ne correspondent pas.' })
+      setFieldErrors({ passwordConfirmation: 'Les mots de passe ne correspondent pas' })
       return
     }
 
@@ -156,9 +176,8 @@ export default function ClientRegistrationPage() {
           <ThemeToggle />
         </div>
         <div className="login-form-wrap">
-          <span className="login-form__icon"><UserRound size={20} /></span>
           <p className="login-eyebrow login-eyebrow--muted">ESPACE CLIENT</p>
-          <h1>Créer votre <em>compte.</em></h1>
+          <h1 className="registration-title">Créer votre <em>compte.</em></h1>
           <p className="login-form__intro">Rejoignez Hotelia pour préparer votre prochain séjour.</p>
           <form
             className="login-form"
@@ -166,34 +185,36 @@ export default function ClientRegistrationPage() {
             onSubmit={handleSubmit}
             aria-busy={isSubmitting}
           >
-            <Input
-              id="firstName"
-              label="Prénom"
-              type="text"
-              autoComplete="given-name"
-              maxLength={100}
-              required
-              value={firstName}
-              error={fieldErrors.firstName}
-              onChange={(event) => {
-                setFirstName(event.target.value)
-                clearFieldError('firstName')
-              }}
-            />
-            <Input
-              id="lastName"
-              label="Nom"
-              type="text"
-              autoComplete="family-name"
-              maxLength={100}
-              required
-              value={lastName}
-              error={fieldErrors.lastName}
-              onChange={(event) => {
-                setLastName(event.target.value)
-                clearFieldError('lastName')
-              }}
-            />
+            <div className="registration-name-row">
+              <Input
+                id="firstName"
+                label="Prénom"
+                type="text"
+                autoComplete="given-name"
+                maxLength={100}
+                required
+                value={firstName}
+                error={fieldErrors.firstName}
+                onChange={(event) => {
+                  setFirstName(event.target.value)
+                  clearFieldError('firstName')
+                }}
+              />
+              <Input
+                id="lastName"
+                label="Nom"
+                type="text"
+                autoComplete="family-name"
+                maxLength={100}
+                required
+                value={lastName}
+                error={fieldErrors.lastName}
+                onChange={(event) => {
+                  setLastName(event.target.value)
+                  clearFieldError('lastName')
+                }}
+              />
+            </div>
             <Input
               id="email"
               label="Adresse e-mail"
@@ -213,6 +234,7 @@ export default function ClientRegistrationPage() {
               label="Téléphone"
               type="tel"
               autoComplete="tel"
+              placeholder="Ex. +212 6 12 34 56 78"
               maxLength={30}
               value={phone}
               error={fieldErrors.phone}
@@ -221,50 +243,84 @@ export default function ClientRegistrationPage() {
                 clearFieldError('phone')
               }}
             />
-            <Input
-              id="country"
-              label="Pays (code à 3 lettres)"
-              type="text"
-              placeholder="Ex. FRA"
-              hint="Saisissez le code pays ISO à trois lettres."
-              maxLength={3}
-              pattern="[A-Za-z]{3}"
-              required
-              value={country}
-              error={fieldErrors.country}
-              onChange={(event) => {
-                setCountry(event.target.value.toUpperCase())
-                clearFieldError('country')
-              }}
-            />
+            <div className="ui-field">
+              <label htmlFor="country">Pays</label>
+              <select
+                id="country"
+                className="ui-input"
+                required
+                value={country}
+                aria-invalid={Boolean(fieldErrors.country) || undefined}
+                aria-describedby={fieldErrors.country ? 'country-error' : undefined}
+                onChange={(event) => {
+                  setCountry(event.target.value)
+                  clearFieldError('country')
+                }}
+              >
+                <option value="" disabled>Sélectionnez votre pays</option>
+                {countryOptions.map(({ code, name }) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+              {fieldErrors.country && (
+                <span className="ui-field__error" id="country-error">{fieldErrors.country}</span>
+              )}
+            </div>
             <Input
               id="registration-password"
               label="Mot de passe"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               minLength={8}
               maxLength={72}
               required
               value={password}
+              hint="8 caractères minimum."
               error={fieldErrors.password}
+              endAdornment={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="registration-password-toggle"
+                  aria-label="Afficher / Masquer le mot de passe"
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((shown) => !shown)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </Button>
+              }
               onChange={(event) => {
                 setPassword(event.target.value)
                 clearFieldError('password')
+                updatePasswordConfirmationError(event.target.value, passwordConfirmation)
               }}
             />
             <Input
               id="passwordConfirmation"
               label="Confirmer le mot de passe"
-              type="password"
+              type={showPasswordConfirmation ? 'text' : 'password'}
               autoComplete="new-password"
               minLength={8}
               maxLength={72}
               required
               value={passwordConfirmation}
               error={fieldErrors.passwordConfirmation}
+              endAdornment={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="registration-password-toggle"
+                  aria-label="Afficher / Masquer le mot de passe"
+                  aria-pressed={showPasswordConfirmation}
+                  onClick={() => setShowPasswordConfirmation((shown) => !shown)}
+                >
+                  {showPasswordConfirmation ? <EyeOff size={18} /> : <Eye size={18} />}
+                </Button>
+              }
               onChange={(event) => {
                 setPasswordConfirmation(event.target.value)
-                clearFieldError('passwordConfirmation')
+                setError(null)
+                updatePasswordConfirmationError(password, event.target.value)
               }}
             />
             {error && <p className="login-error" role="alert">{error}</p>}
@@ -274,7 +330,9 @@ export default function ClientRegistrationPage() {
                 : <>Créer mon compte <ArrowRight size={17} /></>}
             </Button>
           </form>
-          <p>Déjà un compte ? <Link to="/login">Se connecter</Link></p>
+          <p className="registration-login-link">
+            <small>Déjà un compte ? <Link to="/login">Se connecter</Link></small>
+          </p>
         </div>
         <footer className="login-panel__footer">
           <span>© Hotelia</span>
