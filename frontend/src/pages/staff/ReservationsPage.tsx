@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '@/auth/useAuth'
 import { ApiRequestError } from '@/api'
 import type { components } from '@/api/schema'
+import { getCountryName } from '@/constants/countries'
 import {
   Badge,
   Button,
@@ -727,7 +728,14 @@ export default function ReservationsPage() {
     {
       key: 'client',
       header: 'Client',
-      render: (_value, reservation) => getClientName(reservation.client),
+      render: (_value, reservation) => (
+        <>
+          {getClientName(reservation.client)}
+          {reservation.client?.country && (
+            <small> — {getCountryName(reservation.client.country)}</small>
+          )}
+        </>
+      ),
     },
     {
       key: 'roomType',
@@ -1161,6 +1169,7 @@ export default function ReservationsPage() {
               <h3>{selectedDetails.reference ?? `Réservation #${selectedDetails.id ?? '—'}`}</h3>
               <p><strong>Statut :</strong> {getStatusLabel(selectedDetails.status)}</p>
               <p><strong>Client :</strong> {getClientName(selectedDetails.client)}</p>
+              <p><strong>Pays de résidence :</strong> {getCountryName(selectedDetails.client?.country ?? '')}</p>
               <p><strong>Type de chambre :</strong> {selectedDetails.roomType?.name ?? '—'}</p>
               <p><strong>Chambre :</strong> {selectedDetails.room?.number ?? 'Non attribuée'}</p>
               <p><strong>Séjour :</strong> {formatDate(selectedDetails.checkInDate)} – {formatDate(selectedDetails.checkOutDate)}</p>

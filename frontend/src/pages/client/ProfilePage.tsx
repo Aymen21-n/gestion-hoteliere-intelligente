@@ -5,8 +5,10 @@ import {
   Card,
   Input,
   PageHeader,
+  Select,
   Toast,
 } from '@/components/ui'
+import { countryOptions, getCountryName } from '@/constants/countries'
 import {
   useMyProfile,
   useUpdateMyProfile,
@@ -179,11 +181,10 @@ export default function ProfilePage() {
                 setErrors((current) => ({ ...current, phone: undefined }))
               }}
             />
-            <Input
+            <Select
               id="profile-country"
               name="country"
               label="Pays"
-              autoComplete="country-name"
               required
               value={fields.country}
               error={errors.country}
@@ -191,7 +192,18 @@ export default function ProfilePage() {
                 setFields((current) => ({ ...current, country: event.target.value }))
                 setErrors((current) => ({ ...current, country: undefined }))
               }}
-            />
+            >
+              <option value="" disabled>Sélectionnez votre pays</option>
+              {fields.country &&
+                !countryOptions.some(({ code }) => code === fields.country) && (
+                  <option value={fields.country}>
+                    {getCountryName(fields.country)}
+                  </option>
+                )}
+              {countryOptions.map(({ code, name }) => (
+                <option key={code} value={code}>{name}</option>
+              ))}
+            </Select>
 
             {updateProfile.isError && (
               <p role="alert" className="ui-field__error">

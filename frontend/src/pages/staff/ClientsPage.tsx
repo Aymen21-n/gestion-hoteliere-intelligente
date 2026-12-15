@@ -8,8 +8,10 @@ import {
   Dialog,
   Input,
   PageHeader,
+  Select,
   type DataTableColumn,
 } from '@/components/ui'
+import { countryOptions, getCountryName } from '@/constants/countries'
 import {
   canAccessStaffPage,
   hasMinimumStaffRole,
@@ -133,7 +135,12 @@ export default function ClientsPage() {
     },
     { key: 'email', header: 'E-mail', sortable: true },
     { key: 'phone', header: 'Téléphone' },
-    { key: 'country', header: 'Pays' },
+    {
+      key: 'country',
+      header: 'Pays',
+      render: (_value, clientData) =>
+        clientData.country ? getCountryName(clientData.country) : '—',
+    },
     {
       key: 'id',
       header: 'Actions',
@@ -314,15 +321,22 @@ export default function ClientsPage() {
               autoComplete="tel"
               defaultValue={editingClient?.phone ?? ''}
             />
-            <Input
-              label="Pays (code ISO à trois lettres)"
+            <Select
+              label="Pays"
               name="country"
-              type="text"
-              maxLength={3}
-              pattern="[A-Za-z]{3}"
-              title="Saisissez un code pays ISO à trois lettres, par exemple FRA."
               defaultValue={editingClient?.country ?? ''}
-            />
+            >
+              <option value="">Sélectionnez un pays</option>
+              {editingClient?.country &&
+                !countryOptions.some(({ code }) => code === editingClient.country) && (
+                  <option value={editingClient.country}>
+                    {getCountryName(editingClient.country)}
+                  </option>
+                )}
+              {countryOptions.map(({ code, name }) => (
+                <option key={code} value={code}>{name}</option>
+              ))}
+            </Select>
             {saveError && (
               <p role="alert">{getErrorMessage(saveError)}</p>
             )}

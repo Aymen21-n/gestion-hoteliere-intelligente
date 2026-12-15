@@ -7,13 +7,13 @@ const frequentCountries: CountryOption[] = [
   { code: 'MAR', name: 'Maroc' },
   { code: 'FRA', name: 'France' },
   { code: 'ESP', name: 'Espagne' },
-  { code: 'BEL', name: 'Belgique' },
-  { code: 'CHE', name: 'Suisse' },
-  { code: 'CAN', name: 'Canada' },
-  { code: 'USA', name: 'États-Unis' },
   { code: 'GBR', name: 'Royaume-Uni' },
   { code: 'DEU', name: 'Allemagne' },
   { code: 'ITA', name: 'Italie' },
+  { code: 'USA', name: 'États-Unis' },
+  { code: 'CAN', name: 'Canada' },
+  { code: 'BEL', name: 'Belgique' },
+  { code: 'CHE', name: 'Suisse' },
   { code: 'PRT', name: 'Portugal' },
   { code: 'NLD', name: 'Pays-Bas' },
   { code: 'DZA', name: 'Algérie' },
@@ -209,3 +209,13 @@ export const countryOptions = [
   ...frequentCountries,
   ...otherCountries.sort((a, b) => a.name.localeCompare(b.name, 'fr')),
 ]
+
+const countryNames = new Map(
+  countryOptions.map(({ code, name }): [string, string] => [code, name]),
+)
+
+export function getCountryName(code: string): string {
+  const normalizedCode = code.trim().toUpperCase()
+  if (!normalizedCode) return '—'
+  return countryNames.get(normalizedCode) ?? code
+}
