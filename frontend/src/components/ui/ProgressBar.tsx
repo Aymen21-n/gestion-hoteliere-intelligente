@@ -14,7 +14,7 @@ export function ProgressBar({
   return (
     <progress
       aria-label={label}
-      className={`ui-progress ui-progress--${tone}`}
+      className={`ui-progress ui-progress--${tone} w-full`}
       max={max}
       value={value}
     />

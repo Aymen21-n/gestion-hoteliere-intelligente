@@ -52,6 +52,9 @@ function RiskGauge({
 
   const riskColor =
     risk > threshold ? 'var(--color-danger)' : 'var(--color-success)'
+  const riskAngle = Math.PI * (1 - animatedRisk / 100)
+  const indicatorX = 100 + 80 * Math.cos(riskAngle)
+  const indicatorY = 100 - 80 * Math.sin(riskAngle)
 
   return (
     <figure className="m-0 flex flex-col items-center">
@@ -79,6 +82,16 @@ function RiskGauge({
           strokeLinecap="round"
           strokeWidth="14"
           className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700 motion-safe:ease-out"
+        />
+        <circle
+          cx={indicatorX}
+          cy={indicatorY}
+          r="5"
+          fill="var(--color-surface)"
+          stroke={riskColor}
+          strokeWidth="3"
+          className="motion-safe:transition-[cx,cy] motion-safe:duration-700 motion-safe:ease-out"
+          aria-hidden="true"
         />
         <text
           x="100"
@@ -271,7 +284,9 @@ export default function OverbookingPage() {
             </Card>
 
             <Card className="flex flex-col justify-center">
-              <h3 className="mb-3 text-lg">Présence attendue / capacité</h3>
+              <h3 className="mb-3 text-lg">
+                Présence attendue sans réservation en plus
+              </h3>
               <p className="mb-3 text-3xl font-semibold">
                 {expectedShowUps === undefined
                   ? '—'
@@ -299,7 +314,7 @@ export default function OverbookingPage() {
           <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="mb-1 text-sm text-[var(--color-text-muted)]">
-                Gain attendu
+                Gain attendu de référence
               </p>
               <p className="m-0 text-3xl font-semibold">
                 {result.expectedGain === undefined

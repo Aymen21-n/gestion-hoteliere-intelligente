@@ -7,6 +7,7 @@ import {
   Cell,
   Line,
   LineChart,
+  LabelList,
   ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
@@ -33,6 +34,9 @@ import { useRoomTypes } from '@/hooks/useRooms'
 
 const numberFormat = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
+})
+const integerFormat = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 0,
 })
 const currencyFormat = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -117,8 +121,8 @@ export default function SimulationPage() {
   const [relocationCost, setRelocationCost] = useState('')
   const [extraBookings, setExtraBookings] = useState('5')
   const [cancellationMultiplier, setCancellationMultiplier] = useState('1')
-  const [roomsOutOfService, setRoomsOutOfService] = useState('0')
-  const [capacityOverride, setCapacityOverride] = useState('1')
+  const [roomsOutOfService, setRoomsOutOfService] = useState('')
+  const [capacityOverride, setCapacityOverride] = useState('')
   const [capacityOverrideError, setCapacityOverrideError] = useState('')
   const [requestError, setRequestError] = useState<unknown>()
   const [results, setResults] = useState<{
@@ -133,8 +137,12 @@ export default function SimulationPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const parsedCapacity = Number(capacityOverride)
-    if (!Number.isInteger(parsedCapacity) || parsedCapacity <= 0) {
+    const parsedCapacity =
+      capacityOverride === '' ? undefined : Number(capacityOverride)
+    if (
+      parsedCapacity !== undefined &&
+      (!Number.isInteger(parsedCapacity) || parsedCapacity <= 0)
+    ) {
       setCapacityOverrideError('La capacité forcée doit être un entier supérieur à 0.')
       return
     }
@@ -160,8 +168,12 @@ export default function SimulationPage() {
           ...sharedRequest,
           extraBookings: additionalBookings,
           cancellationProbabilityMultiplier: Number(cancellationMultiplier),
-          roomsOutOfService: Number(roomsOutOfService),
-          capacityOverride: parsedCapacity,
+          ...(roomsOutOfService !== ''
+            ? { roomsOutOfService: Number(roomsOutOfService) }
+            : {}),
+          ...(parsedCapacity !== undefined
+            ? { capacityOverride: parsedCapacity }
+            : {}),
         }),
         recommendation.mutateAsync(sharedRequest),
       ])
@@ -195,9 +207,27 @@ export default function SimulationPage() {
     simulationResult.capacity === undefined
       ? []
       : [
-          { label: 'Présents attendus', value: simulationResult.expectedShowUps },
-          { label: 'Capacité', value: simulationResult.capacity },
+          {
+            label: 'Présents attendus',
+            value: simulationResult.expectedShowUps,
+            displayValue: numberFormat.format(simulationResult.expectedShowUps),
+          },
+          {
+            label: 'Capacité',
+            value: simulationResult.capacity,
+            displayValue: integerFormat.format(simulationResult.capacity),
+          },
         ]
+  const attendanceMax =
+    attendanceData.length > 0
+      ? Math.ceil(
+          Math.max(...attendanceData.map((entry) => entry.value)) + 2,
+        )
+      : 1
+  const expectedShowUpsExceedCapacity =
+    simulationResult?.expectedShowUps !== undefined &&
+    simulationResult.capacity !== undefined &&
+    simulationResult.expectedShowUps > simulationResult.capacity
   const simulatedRisk = scenarioPoint?.refusalRisk
   const simulatedGain = scenarioPoint?.expectedGain
   const baselineRisk = baseRecommendation?.refusalRiskAtRecommendation
@@ -285,7 +315,6 @@ export default function SimulationPage() {
             step="1"
             value={roomsOutOfService}
             onChange={(event) => setRoomsOutOfService(event.target.value)}
-            required
           />
 
           <Input
@@ -295,14 +324,17 @@ export default function SimulationPage() {
             min="1"
             step="1"
             value={capacityOverride}
+            placeholder="Capacité réelle de l'hôtel"
             onChange={(event) => {
               const value = event.target.value
               setCapacityOverride(value)
-              if (Number.isInteger(Number(value)) && Number(value) > 0) {
+              if (
+                value === '' ||
+                (Number.isInteger(Number(value)) && Number(value) > 0)
+              ) {
                 setCapacityOverrideError('')
               }
             }}
-            required
             error={capacityOverrideError || undefined}
           />
 
@@ -405,13 +437,13 @@ export default function SimulationPage() {
               {riskCurve.length > 0 ? (
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={riskCurve} margin={{ top: 12, right: 12, bottom: 4, left: 0 }}>
+                    <LineChart data={riskCurve} margin={{ top: 36, right: 88, bottom: 42, left: 0 }}>
                       <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
                       <XAxis
                         dataKey="extraBookings"
                         stroke="var(--color-text-muted)"
                         tickLine={false}
-                        label={{ value: 'Réservations en plus', position: 'insideBottom', offset: -2, fill: 'var(--color-text-muted)' }}
+                        label={{ value: 'Réservations en plus', position: 'insideBottom', offset: -22, fill: 'var(--color-text-muted)' }}
                       />
                       <YAxis
                         domain={[0, 100]}
@@ -421,15 +453,19 @@ export default function SimulationPage() {
                         width={58}
                       />
                       <Tooltip
-                        contentStyle={{
-                          borderColor: 'var(--color-border)',
-                          borderRadius: 'var(--radius-md)',
-                          backgroundColor: 'var(--color-surface)',
-                          color: 'var(--color-text)',
-                          boxShadow: 'var(--shadow-soft)',
+                        content={({ active, payload }) => {
+                          const point = payload?.[0]?.payload
+                          if (!active || !point) return null
+
+                          return (
+                            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)] shadow-[var(--shadow-soft)]">
+                              {integerFormat.format(point.extraBookings)}{' '}
+                              réservations en plus :{' '}
+                              {numberFormat.format(point.refusalRisk)} % de
+                              risque de refus
+                            </div>
+                          )
                         }}
-                        formatter={(value) => [`${numberFormat.format(Number(value))} %`, 'Risque de refus']}
-                        labelFormatter={(label) => `${label} réservation(s) en plus`}
                       />
                       <ReferenceLine
                         x={Number(extraBookings)}
@@ -445,7 +481,8 @@ export default function SimulationPage() {
                           label={{
                             value: 'Seuil de risque',
                             fill: 'var(--color-danger)',
-                            position: 'insideTopRight',
+                            position: 'right',
+                            offset: 8,
                           }}
                         />
                       )}
@@ -486,10 +523,17 @@ export default function SimulationPage() {
               {attendanceData.length > 0 ? (
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={attendanceData} margin={{ top: 12, right: 12, bottom: 4, left: 0 }}>
+                    <BarChart data={attendanceData} margin={{ top: 28, right: 12, bottom: 4, left: 0 }}>
                       <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
                       <XAxis dataKey="label" stroke="var(--color-text-muted)" tickLine={false} />
-                      <YAxis stroke="var(--color-text-muted)" tickLine={false} allowDecimals={false} />
+                      <YAxis
+                        stroke="var(--color-text-muted)"
+                        tickLine={false}
+                        allowDecimals={false}
+                        domain={[0, attendanceMax]}
+                        tickCount={5}
+                        tickFormatter={(value: number) => integerFormat.format(value)}
+                      />
                       <Tooltip
                         contentStyle={{
                           borderColor: 'var(--color-border)',
@@ -510,12 +554,20 @@ export default function SimulationPage() {
                           <Cell
                             key={entry.label}
                             fill={
-                              entry.label === 'Présents attendus'
-                                ? 'var(--color-primary)'
-                                : 'var(--color-accent)'
+                              entry.label === 'Présents attendus' &&
+                              expectedShowUpsExceedCapacity
+                                ? 'var(--color-danger)'
+                                : entry.label === 'Présents attendus'
+                                  ? 'var(--color-primary)'
+                                  : 'var(--color-accent)'
                             }
                           />
                         ))}
+                        <LabelList
+                          dataKey="displayValue"
+                          position="top"
+                          fill="var(--color-text)"
+                        />
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>

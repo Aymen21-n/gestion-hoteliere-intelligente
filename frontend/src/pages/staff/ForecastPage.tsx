@@ -31,10 +31,17 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   day: '2-digit',
   month: 'short',
 })
+const chartDateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+})
 const fullDateFormat = new Intl.DateTimeFormat('fr-FR', {
   day: '2-digit',
   month: 'long',
   year: 'numeric',
+})
+const integerFormat = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 0,
 })
 
 type ForecastRow = OccupancyForecastDay & {
@@ -71,7 +78,7 @@ function formatError(error: unknown): string {
 
 export default function ForecastPage() {
   const [from, setFrom] = useState(getToday)
-  const [riskThreshold, setRiskThreshold] = useState(90)
+  const [riskThreshold, setRiskThreshold] = useState(80)
   const forecast = useOccupancyForecast(from, 30)
 
   const rows = useMemo<ForecastRow[]>(
@@ -85,6 +92,18 @@ export default function ForecastPage() {
   )
   const chartRows = rows.filter(
     (row): row is ForecastRow & { date: string } => Boolean(row.date),
+  )
+  const riskDaysCount = chartRows.filter((row) => row.risk).length
+  const chartCapacityMax = Math.max(
+    1,
+    Math.ceil(
+      Math.max(
+        0,
+        ...chartRows.map(
+          (row) => row.capacity ?? row.expectedOccupiedRooms ?? 0,
+        ),
+      ),
+    ),
   )
   const columns: DataTableColumn<ForecastRow>[] = [
     {
@@ -213,15 +232,17 @@ export default function ForecastPage() {
                   </span>
                 </div>
               </div>
-              <Badge tone="danger">
-                Jours à risque : occupation supérieure à {riskThreshold} %
+              <Badge tone={riskDaysCount > 0 ? 'danger' : 'success'}>
+                {riskDaysCount > 0
+                  ? `${riskDaysCount} jours à risque (> ${riskThreshold} %)`
+                  : `Aucun jour à risque (> ${riskThreshold} %)`}
               </Badge>
             </div>
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={chartRows}
-                  margin={{ top: 12, right: 12, bottom: 4, left: 0 }}
+                  margin={{ top: 12, right: 12, bottom: 36, left: 0 }}
                 >
                   <CartesianGrid
                     stroke="var(--color-border)"
@@ -230,33 +251,78 @@ export default function ForecastPage() {
                   <XAxis
                     dataKey="date"
                     tickFormatter={(value: string) =>
-                      formatDate(value, dateFormat)
+                      chartDateFormat.format(new Date(`${value}T00:00:00`))
                     }
                     stroke="var(--color-text-muted)"
                     tickLine={false}
+                    padding={{ left: 28, right: 8 }}
+                    interval={Math.max(0, Math.ceil(chartRows.length / 8) - 1)}
+                    angle={-45}
+                    textAnchor="end"
+                    height={48}
+                    tickMargin={8}
                   />
                   <YAxis
                     stroke="var(--color-text-muted)"
                     tickLine={false}
                     allowDecimals={false}
                     width={58}
+                    domain={[0, chartCapacityMax]}
+                    tickFormatter={(value: number) =>
+                      integerFormat.format(value)
+                    }
                   />
                   <Tooltip
-                    contentStyle={{
-                      borderColor: 'var(--color-border)',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--color-surface)',
-                      color: 'var(--color-text)',
-                      boxShadow: 'var(--shadow-soft)',
+                    content={({ active, payload, label }) => {
+                      const row = payload?.[0]?.payload
+                      if (!active || !row) return null
+
+                      const occupied = row.expectedOccupiedRooms
+                      const capacity = row.capacity
+                      const occupancyRate =
+                        asPercentage(row.expectedOccupancyRate) ??
+                        (occupied !== undefined &&
+                        capacity !== undefined &&
+                        capacity > 0
+                          ? (occupied / capacity) * 100
+                          : undefined)
+
+                      return (
+                        <div
+                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[var(--color-text)] shadow-[var(--shadow-soft)]"
+                        >
+                          <p className="mb-2 font-semibold">
+                            {formatDate(String(label))}
+                          </p>
+                          <p className="mb-1 text-sm">
+                            Chambres occupées prévues :{' '}
+                            {occupied === undefined
+                              ? '—'
+                              : numberFormat.format(occupied)}
+                          </p>
+                          <p className="mb-1 text-sm">
+                            Capacité :{' '}
+                            {capacity === undefined
+                              ? '—'
+                              : numberFormat.format(capacity)}
+                          </p>
+                          <p className="mb-0 text-sm">
+                            Taux d’occupation :{' '}
+                            {occupancyRate === undefined
+                              ? '—'
+                              : `${numberFormat.format(occupancyRate)} %`}
+                          </p>
+                          {row.risk && (
+                            <Badge tone="danger">
+                              Au-dessus du seuil
+                            </Badge>
+                          )}
+                        </div>
+                      )
                     }}
-                    formatter={(value, name) => [
-                      numberFormat.format(Number(value)),
-                      name,
-                    ]}
-                    labelFormatter={(label) => formatDate(String(label))}
                   />
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="expectedOccupiedRooms"
                     name="Occupation prévue"
                     stroke="var(--color-primary)"
