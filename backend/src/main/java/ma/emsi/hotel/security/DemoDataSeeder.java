@@ -21,7 +21,6 @@ import ma.emsi.hotel.domain.CustomerType;
 import ma.emsi.hotel.domain.DepositType;
 import ma.emsi.hotel.domain.DistributionChannel;
 import ma.emsi.hotel.domain.MealPlan;
-import ma.emsi.hotel.dto.PaymentDtos;
 import ma.emsi.hotel.repository.ClientRepository;
 import ma.emsi.hotel.repository.PaymentRepository;
 import ma.emsi.hotel.repository.ReservationRepository;
@@ -36,13 +35,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import ma.emsi.hotel.service.InvoiceService;
-import ma.emsi.hotel.service.PaymentService;
 import ma.emsi.hotel.service.ReservationService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -60,7 +59,6 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final PaymentRepository paymentRecords;
     private final RefundRepository refundRecords;
     private final PasswordEncoder passwordEncoder;
-    private final PaymentService payments;
     private final InvoiceService invoices;
     private final ReservationService reservationService;
 
@@ -76,6 +74,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private String receptionistUsername;
     @Value("${app.seed.demo.receptionist-password}")
     private String receptionistPassword;
+    @Value("${hotel.payment.deposit-percent:30}")
+    private BigDecimal depositPercent;
 
     @Override
     @Transactional
@@ -125,12 +125,18 @@ public class DemoDataSeeder implements CommandLineRunner {
         seedDemoReservations(portalClient, portalClient2);
         seedDemoPayments();
         Reservation deposit = sampleReservation("DEMO-PAYMENT-DEPOSIT", amira, standard, 30, 2, 1);
-        if (deposit.getId() != null) payments.createStaff(deposit.getId(), "demo-deposit-payment",
-                new PaymentDtos.CreateRequest(PaymentMethod.CASH, PaymentOption.DEPOSIT));
+        if (deposit.getId() != null) {
+            BigDecimal amount = demoPaymentAmount(deposit, PaymentOption.DEPOSIT);
+            saveDemoPayment(deposit, PaymentMethod.CASH, PaymentOption.DEPOSIT,
+                    amount, "demo-deposit-payment");
+            deposit.setPaymentStatus(demoPaymentStatus(deposit, amount));
+        }
         Reservation paid = sampleReservation("DEMO-PAYMENT-FULL", youssef, family, 40, 3, 2);
         if (paid.getId() != null) {
-            payments.createStaff(paid.getId(), "demo-full-payment",
-                    new PaymentDtos.CreateRequest(PaymentMethod.CASH, PaymentOption.FULL));
+            BigDecimal amount = demoPaymentAmount(paid, PaymentOption.FULL);
+            saveDemoPayment(paid, PaymentMethod.CASH, PaymentOption.FULL,
+                    amount, "demo-full-payment");
+            paid.setPaymentStatus(demoPaymentStatus(paid, amount));
             invoices.issue(paid.getId());
         }
     }
@@ -277,8 +283,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
 
         boolean[][] occupied = new boolean[availableRooms.size()][lastOffset - firstOffset + 1];
+        int[] recentOccupancy = new int[30];
         int[] upcomingOccupancy = new int[30];
         int[] upcomingTargets = upcomingOccupancyTargets(today, availableRooms.size(), random);
+        Random recentRandom = new Random(20261216L);
+        int[] recentTargets = recentOccupancyTargets(today, availableRooms.size(), recentRandom);
         int sequence = 1;
 
         int[] portalPastOffsets = {-50, -25, -7};
@@ -294,6 +303,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                         availableRooms.get(roomIndex), today.plusDays(offset), nights,
                         ReservationStatus.CHECKED_OUT, random);
                 reserveRoom(occupied, roomIndex, offset, nights, firstOffset);
+                addRecentOccupancy(recentOccupancy, offset, nights);
                 scoreGeneratedReservation(reservation);
             }
             for (int offset : portalFutureOffsets) {
@@ -343,11 +353,11 @@ public class DemoDataSeeder implements CommandLineRunner {
                 int[] safeFutureOffsets = {32, 33, 34, 35, 36, 37, 38, 39, 43, 44, 45};
                 offset = safeFutureOffsets[random.nextInt(safeFutureOffsets.length)];
             } else {
-                offset = -1 - random.nextInt(60);
+                offset = -31 - random.nextInt(30);
             }
             int nights = 1 + random.nextInt(7);
-            if (offset + nights > 0 && !future) {
-                nights = -offset;
+            if (!future) {
+                nights = Math.min(nights, -30 - offset);
             } else if (future && offset < 40) {
                 nights = Math.min(nights, 40 - offset);
             }
@@ -372,6 +382,121 @@ public class DemoDataSeeder implements CommandLineRunner {
                     today.plusDays(offset), nights, status, random, leadTimeDays);
             reserveRoom(occupied, roomIndex, offset, nights, firstOffset);
             scoreGeneratedReservation(reservation);
+        }
+
+        for (int day = 0; day < recentTargets.length; day++) {
+            int offset = day - recentTargets.length;
+            while (recentOccupancy[day] < recentTargets[day]) {
+                int roomIndex = findAvailableRoom(occupied, offset, 1, firstOffset);
+                if (roomIndex < 0) {
+                    throw new IllegalStateException("Unable to meet the recent demo occupancy target");
+                }
+                int nights = 2 + recentRandom.nextInt(4);
+                int availableNights = 0;
+                while (availableNights < nights
+                        && day + availableNights < recentTargets.length
+                        && recentOccupancy[day + availableNights] < recentTargets[day + availableNights]
+                        && !occupied[roomIndex][offset + availableNights - firstOffset]) {
+                    availableNights++;
+                }
+                nights = Math.max(1, availableNights);
+                Reservation reservation = createGeneratedReservation(sequence++,
+                        demoClients.get(recentRandom.nextInt(demoClients.size())),
+                        availableRooms.get(roomIndex), today.plusDays(offset), nights,
+                        ReservationStatus.CHECKED_OUT, recentRandom);
+                reserveRoom(occupied, roomIndex, offset, nights, firstOffset);
+                addRecentOccupancy(recentOccupancy, offset, nights);
+                scoreGeneratedReservation(reservation);
+            }
+        }
+
+        List<Reservation> generatedReservations = reservations.findAll().stream()
+                .filter(reservation -> reservation.getReference() != null
+                        && reservation.getReference().startsWith("DEMO-GEN-"))
+                .sorted(Comparator.comparing(Reservation::getReference))
+                .toList();
+        for (Reservation reservation : generatedReservations) {
+            if (reservation.getStatus() == ReservationStatus.CANCELED) {
+                reservation.setStatus(ReservationStatus.CHECKED_OUT);
+                reservations.save(reservation);
+                scoreGeneratedReservation(reservation);
+            }
+        }
+
+        long recentReservationCount = generatedReservations.stream()
+                .filter(reservation -> !reservation.getCheckInDate().isBefore(today.minusDays(30))
+                        && reservation.getCheckInDate().isBefore(today))
+                .count();
+        int recentCancellationCount = (int) Math.ceil(recentReservationCount * 0.15 / 0.85);
+        Random cancellationRandom = new Random(20261217L);
+        for (int cancellation = 0; cancellation < recentCancellationCount; cancellation++) {
+            int startDay = cancellationRandom.nextInt(30);
+            int roomIndex = -1;
+            int offset = 0;
+            int nights = 0;
+            for (int day = 0; day < 30 && roomIndex < 0; day++) {
+                offset = -30 + (startDay + day) % 30;
+                int maxNights = Math.min(3, -offset);
+                for (int candidateNights = maxNights; candidateNights > 0; candidateNights--) {
+                    roomIndex = findAvailableRoom(occupied, offset, candidateNights, firstOffset);
+                    if (roomIndex >= 0) {
+                        nights = candidateNights;
+                        break;
+                    }
+                }
+            }
+            if (roomIndex < 0) {
+                throw new IllegalStateException("Unable to allocate a room for recent demo cancellations");
+            }
+            Reservation reservation = createGeneratedReservation(sequence++,
+                    demoClients.get(cancellationRandom.nextInt(demoClients.size())),
+                    availableRooms.get(roomIndex), today.plusDays(offset), nights,
+                    ReservationStatus.CANCELED, cancellationRandom,
+                    1 + cancellationRandom.nextInt(30));
+            reserveRoom(occupied, roomIndex, offset, nights, firstOffset);
+            scoreGeneratedReservation(reservation);
+        }
+
+        List<Reservation> updatedGeneratedReservations = reservations.findAll().stream()
+                .filter(reservation -> reservation.getReference() != null
+                        && reservation.getReference().startsWith("DEMO-GEN-"))
+                .sorted(Comparator.comparing(Reservation::getReference))
+                .toList();
+        long canceledCount = updatedGeneratedReservations.stream()
+                .filter(reservation -> reservation.getStatus() == ReservationStatus.CANCELED)
+                .count();
+        long targetCancellations = Math.round(updatedGeneratedReservations.size() * 0.15);
+        for (Reservation reservation : updatedGeneratedReservations) {
+            if (canceledCount >= targetCancellations) {
+                break;
+            }
+            if (reservation.getStatus() == ReservationStatus.CHECKED_OUT
+                    && reservation.getCheckInDate().isBefore(today.minusDays(30))) {
+                reservation.setStatus(ReservationStatus.CANCELED);
+                reservations.save(reservation);
+                scoreGeneratedReservation(reservation);
+                canceledCount++;
+            }
+        }
+    }
+
+    private int[] recentOccupancyTargets(LocalDate today, int roomCount, Random random) {
+        int[] targets = new int[30];
+        for (int day = 0; day < targets.length; day++) {
+            LocalDate night = today.minusDays(targets.length - day);
+            boolean weekendPeak = night.getDayOfWeek() == DayOfWeek.FRIDAY
+                    || night.getDayOfWeek() == DayOfWeek.SATURDAY;
+            double occupancy = weekendPeak
+                    ? 0.75 + random.nextDouble() * 0.05
+                    : 0.55 + random.nextDouble() * 0.10;
+            targets[day] = Math.min(roomCount, Math.max(1, (int) Math.round(roomCount * occupancy)));
+        }
+        return targets;
+    }
+
+    private void addRecentOccupancy(int[] occupancy, int offset, int nights) {
+        for (int night = Math.max(-30, offset); night < Math.min(0, offset + nights); night++) {
+            occupancy[night + 30]++;
         }
     }
 
@@ -511,8 +636,10 @@ public class DemoDataSeeder implements CommandLineRunner {
             if (reservation.getStatus() == ReservationStatus.CONFIRMED) {
                 PaymentOption option = random.nextDouble() < 0.35
                         ? PaymentOption.DEPOSIT : PaymentOption.FULL;
-                payments.createStaff(reservation.getId(), demoPaymentKey(reservation),
-                        new PaymentDtos.CreateRequest(method, option));
+                BigDecimal amount = demoPaymentAmount(reservation, option);
+                saveDemoPayment(reservation, method, option, amount,
+                        demoPaymentKey(reservation));
+                reservation.setPaymentStatus(demoPaymentStatus(reservation, amount));
             } else {
                 saveCapturedDemoPayment(reservation, method, PaymentOption.FULL,
                         reservation.getTotalPrice(), PaymentState.SUCCEEDED);
@@ -537,6 +664,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             refund.setReason("Remboursement de démonstration après annulation");
             refund.setStatus("SUCCEEDED");
             refund.setGatewayReference("demo_refund_" + payment.getId());
+            refund.setCreatedAt(LocalDateTime.now());
             refundRecords.save(refund);
 
             boolean fullyRefunded = refundAmount.compareTo(payment.getAmount()) >= 0;
@@ -553,9 +681,55 @@ public class DemoDataSeeder implements CommandLineRunner {
         payment.setMethod(method);
         payment.setPaymentOption(option);
         payment.setStatus(status);
+        payment.setCreatedAt(demoPaymentDate(reservation, option));
         payment.setIdempotencyKey(demoPaymentKey(reservation));
         payment.setGatewayReference("demo_" + reservation.getReference());
         return paymentRecords.save(payment);
+    }
+
+    private Payment saveDemoPayment(Reservation reservation, PaymentMethod method, PaymentOption option,
+                                    BigDecimal amount, String idempotencyKey) {
+        Payment payment = new Payment();
+        payment.setReservation(reservation);
+        payment.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+        payment.setMethod(method);
+        payment.setPaymentOption(option);
+        payment.setStatus(PaymentState.SUCCEEDED);
+        payment.setCreatedAt(demoPaymentDate(reservation, option));
+        payment.setIdempotencyKey(idempotencyKey);
+        payment.setGatewayReference("demo_" + reservation.getReference());
+        return paymentRecords.save(payment);
+    }
+
+    private BigDecimal demoPaymentAmount(Reservation reservation, PaymentOption option) {
+        if (depositPercent == null || depositPercent.signum() <= 0
+                || depositPercent.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalStateException(
+                    "Le pourcentage d'acompte doit être supérieur à 0 et inférieur ou égal à 100");
+        }
+        BigDecimal total = invoices.calculate(reservation).total();
+        if (option == PaymentOption.DEPOSIT) {
+            return total.multiply(depositPercent).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP)
+                    .max(BigDecimal.ZERO).min(total);
+        }
+        return total;
+    }
+
+    private PaymentStatus demoPaymentStatus(Reservation reservation, BigDecimal amount) {
+        return amount.compareTo(invoices.calculate(reservation).total()) >= 0
+                ? PaymentStatus.PAID : PaymentStatus.PARTIAL;
+    }
+
+    private LocalDateTime demoPaymentDate(Reservation reservation, PaymentOption option) {
+        LocalDate today = LocalDate.now();
+        LocalDate bookingDate = reservation.getCheckInDate()
+                .minusDays(Math.max(0, reservation.getLeadTimeDays()));
+        LocalDate paymentDate = option == PaymentOption.DEPOSIT
+                ? bookingDate : reservation.getCheckInDate();
+        if (paymentDate.isAfter(today)) {
+            paymentDate = today;
+        }
+        return paymentDate.atStartOfDay();
     }
 
     private String demoPaymentKey(Reservation reservation) {
