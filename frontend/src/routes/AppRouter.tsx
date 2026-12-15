@@ -22,6 +22,7 @@ import RoomsPage from '@/pages/staff/RoomsPage'
 import SimulationPage from '@/pages/staff/SimulationPage'
 import ForecastPage from '@/pages/staff/ForecastPage'
 import UsersPage from '@/pages/staff/UsersPage'
+import ProfilePage from '@/pages/staff/ProfilePage'
 
 function HomeRedirect() {
   const { isAuthenticated, isLoading, role } = useAuth()
@@ -90,6 +91,9 @@ export default function AppRouter() {
           </Route>
           <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.users.roles} />}>
             <Route path="utilisateurs" element={<UsersPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={STAFF_PAGE_ACCESS.profile.roles} />}>
+            <Route path="profil" element={<ProfilePage />} />
           </Route>
         </Route>
       </Route>

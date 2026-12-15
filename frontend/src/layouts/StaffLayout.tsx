@@ -11,11 +11,12 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  UserRound,
   UserRoundCog,
   Users,
   X,
 } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/useAuth'
 import {
   canAccessStaffPage,
@@ -90,6 +91,18 @@ export default function StaffLayout() {
           })}
         </nav>
         <div className="staff-sidebar__bottom">
+          {canAccessStaffPage('profile', role) && (
+            <NavLink
+              to={STAFF_PAGE_ACCESS.profile.path}
+              aria-label={isCollapsed ? 'Mon profil' : undefined}
+              title={isCollapsed ? 'Mon profil' : undefined}
+              onClick={() => setIsMobileOpen(false)}
+              className={({ isActive }) => `staff-navigation__link${isActive ? ' active' : ''}`}
+            >
+              <UserRound size={19} strokeWidth={1.7} aria-hidden="true" />
+              <span>Mon profil</span>
+            </NavLink>
+          )}
           <div className="staff-sidebar__note">
             <span className="staff-sidebar__note-mark">✦</span>
             <span>Le sens du détail,<br />à chaque séjour.</span>
@@ -122,10 +135,10 @@ export default function StaffLayout() {
           <div className="staff-header__actions">
             <ThemeToggle />
             <span className="header-divider" />
-            <div className="staff-identity">
+            <Link className="staff-identity" to={STAFF_PAGE_ACCESS.profile.path}>
               <Avatar name={user?.fullName} />
               <span><strong>{user?.fullName ?? 'Utilisateur'}</strong><small>{role ?? 'Équipe hôtelière'}</small></span>
-            </div>
+            </Link>
             <Button variant="ghost" size="sm" onClick={handleLogout}>Déconnexion</Button>
           </div>
         </header>

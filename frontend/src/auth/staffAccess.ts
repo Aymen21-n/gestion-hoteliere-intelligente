@@ -10,6 +10,7 @@ export type StaffPage =
   | 'simulation'
   | 'forecast'
   | 'users'
+  | 'profile'
 
 export const STAFF_PAGE_ACCESS: Record<
   StaffPage,
@@ -43,6 +44,10 @@ export const STAFF_PAGE_ACCESS: Record<
   users: {
     path: '/staff/utilisateurs',
     roles: ['ADMIN'],
+  },
+  profile: {
+    path: '/staff/profil',
+    roles: ['RECEPTIONIST', 'MANAGER', 'ADMIN'],
   },
 }
 
