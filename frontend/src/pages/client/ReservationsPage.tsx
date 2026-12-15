@@ -54,8 +54,17 @@ function formatDate(value: string | undefined) {
 
 function parseDate(value: string | undefined) {
   if (!value) return null
-  const date = new Date(`${value.slice(0, 10)}T00:00:00`)
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  const date = new Date(year, month - 1, day)
   return Number.isNaN(date.getTime()) ? null : date
+}
+
+function isAfterToday(value: string | undefined) {
+  const date = parseDate(value)
+  if (!date) return false
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return date > today
 }
 
 function getNightCount(checkIn: string | undefined, checkOut: string | undefined) {
@@ -80,6 +89,9 @@ function getPaymentStatus(
 
 function getErrorMessage(error: unknown) {
   if (error instanceof ApiRequestError) {
+    const apiMessage = error.message.trim()
+    if (apiMessage) return apiMessage
+
     switch (error.status) {
       case 404:
         return 'La ressource demandée est introuvable.'
@@ -290,7 +302,17 @@ export default function ReservationsPage() {
             reservation.checkInDate,
             reservation.checkOutDate,
           )
-          const canCancel = reservation.status === 'CONFIRMED'
+          const arrivalIsFuture = isAfterToday(reservation.checkInDate)
+          const canCancel = reservation.status === 'CONFIRMED' && arrivalIsFuture
+          const showDisabledCancel =
+            !canCancel &&
+            reservation.status !== 'CANCELED' &&
+            reservation.status !== 'CHECKED_OUT'
+          const cancelUnavailableReason = !parseDate(reservation.checkInDate)
+            ? 'Date d’arrivée indisponible : contactez l’hôtel.'
+            : !arrivalIsFuture
+              ? 'Annulation impossible le jour de l’arrivée ou après : contactez l’hôtel'
+              : 'Cette réservation ne peut pas être annulée dans son état actuel.'
           const canPay = remaining > 0 && reservation.status === 'CONFIRMED'
 
           return (
@@ -415,7 +437,7 @@ export default function ReservationsPage() {
                       {invoicePdf.isPending ? 'Préparation du PDF…' : 'Télécharger la facture PDF'}
                     </Button>
                   )}
-                  {canCancel && (
+                  {canCancel ? (
                     <Button
                       type="button"
                       variant="danger"
@@ -427,7 +449,17 @@ export default function ReservationsPage() {
                       <XCircle size={17} />
                       Annuler
                     </Button>
-                  )}
+                  ) : showDisabledCancel ? (
+                    <>
+                      <Button type="button" variant="danger" disabled>
+                        <XCircle size={17} />
+                        Annuler
+                      </Button>
+                      <p className="basis-full text-sm" role="note">
+                        {cancelUnavailableReason}
+                      </p>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </Card>
