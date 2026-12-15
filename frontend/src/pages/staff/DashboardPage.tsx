@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  Banknote,
+  BedDouble,
+  CalendarDays,
+  ChartNoAxesCombined,
+  CircleAlert,
+  Tags,
+} from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -15,7 +24,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Card, PageHeader, Select, StatCard } from '@/components/ui'
+import {
+  Card,
+  EmptyState,
+  PageHeader,
+  Select,
+  Skeleton,
+  StatCard,
+  chartTheme,
+} from '@/components/ui'
 import { useKpiDistribution, useKpiSummary, useKpiTimeSeries } from '@/hooks/useKpis'
 import { useRoomTypes } from '@/hooks/useRooms'
 import { formatDashboardCategory } from './dashboardLabels'
@@ -33,15 +50,6 @@ const distributionOptions: { value: DistributionKey; label: string }[] = [
   { value: 'byChannel', label: 'Canal' },
   { value: 'bySegment', label: 'Segment' },
   { value: 'byRoomType', label: 'Type de chambre' },
-]
-
-const chartColors = [
-  'var(--color-primary)',
-  'var(--color-accent)',
-  'var(--color-success)',
-  'var(--color-info)',
-  'var(--color-warning)',
-  'var(--color-danger)',
 ]
 
 const currencyFormatter = new Intl.NumberFormat('fr-FR', {
@@ -107,6 +115,28 @@ function getChange(current?: number, previous?: number, isRate = false) {
   return `${relativeChange > 0 ? '+' : ''}${numberFormatter.format(relativeChange)} %`
 }
 
+function getTrend(
+  current?: number,
+  previous?: number,
+  isRate = false,
+  lowerIsBetter = false,
+) {
+  const label = getChange(current, previous, isRate)
+  if (label === null || current === undefined || previous === undefined) return null
+
+  const currentValue = isRate ? percentage(current) : current
+  const previousValue = isRate ? percentage(previous) : previous
+  const difference = currentValue - previousValue
+  const direction = difference === 0 ? 'neutral' : difference > 0 ? 'up' : 'down'
+  const improved = lowerIsBetter ? difference < 0 : difference > 0
+
+  return {
+    label,
+    direction,
+    tone: direction === 'neutral' ? 'neutral' : improved ? 'success' : 'danger',
+  } as const
+}
+
 function formatError(error: unknown) {
   return error instanceof Error
     ? error.message
@@ -170,14 +200,10 @@ function ComparisonDetail({
 }) {
   const change = getChange(current, previous, isRate)
   if (isLoading) return <span>Comparaison en cours…</span>
-  if (error) return <span>Comparaison indisponible : {formatError(error)}</span>
+  if (error) return <span>Comparaison indisponible</span>
   if (change === null) return <span>Comparaison indisponible</span>
 
-  return (
-    <span>
-      {change} vs période précédente
-    </span>
-  )
+  return <span>vs période précédente</span>
 }
 
 function formatDateLabel(value: string | number, month: 'long' | 'short' = 'long') {
@@ -191,10 +217,13 @@ function formatDateLabel(value: string | number, month: 'long' | 'short' = 'long
 
 function ChartMessage({ message, error }: { message: string; error?: unknown }) {
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-center">
-      <p className={error ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'}>
-        {error ? formatError(error) : message}
-      </p>
+    <div className="min-h-64" role={error ? 'alert' : undefined}>
+      <EmptyState
+        className="min-h-64 !p-4"
+        icon={error ? <CircleAlert size={25} /> : <ChartNoAxesCombined size={25} />}
+        title={error ? 'Graphique indisponible' : 'Aucune donnée'}
+        description={error ? formatError(error) : message}
+      />
     </div>
   )
 }
@@ -202,13 +231,9 @@ function ChartMessage({ message, error }: { message: string; error?: unknown }) 
 function ChartTooltip({ currency = false, rate = false }: { currency?: boolean; rate?: boolean }) {
   return (
     <Tooltip
-      contentStyle={{
-        borderColor: 'var(--color-border)',
-        borderRadius: 'var(--radius-md)',
-        backgroundColor: 'var(--color-surface)',
-        color: 'var(--color-text)',
-        boxShadow: 'var(--shadow-soft)',
-      }}
+      contentStyle={chartTheme.tooltip.contentStyle}
+      labelStyle={chartTheme.tooltip.labelStyle}
+      itemStyle={chartTheme.tooltip.itemStyle}
       formatter={(value) => {
         const numericValue = Number(value)
         const formatted = currency
@@ -235,10 +260,10 @@ function ChartCard({
   children: ReactNode
 }) {
   return (
-    <Card as="section" className="min-w-0">
+    <Card as="section" className="h-full min-w-0">
       <div className="mb-5 flex min-h-24 flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="mb-1 text-lg">{title}</h2>
+          <h2 className="mb-1 font-serif text-lg">{title}</h2>
           <p className="mb-0 text-sm text-[var(--color-text-muted)]">{description}</p>
         </div>
         {actions}
@@ -251,16 +276,31 @@ function ChartCard({
 function ChartLoading() {
   return (
     <div
-      className="flex h-64 flex-col justify-center gap-4"
+      className="flex h-64 flex-col justify-end gap-3 border-b border-l border-[var(--color-border)] px-3 pb-3"
       role="status"
       aria-label="Chargement du graphique"
+      aria-busy="true"
     >
-      {['w-full', 'w-4/5', 'w-3/5', 'w-4/5', 'w-2/3'].map((width, index) => (
-        <span
-          key={`${width}-${index}`}
-          className={`ui-skeleton ${width}`}
-        />
-      ))}
+      <div className="flex min-h-0 flex-1 items-end justify-around gap-3">
+        {[44, 66, 52, 82, 61, 93, 73].map((height, index) => (
+          <Skeleton
+            key={index}
+            variant="rect"
+            className="w-full max-w-8"
+            height={`${height}%`}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between gap-3">
+        {[1, 2, 3, 4, 5].map((item) => (
+          <Skeleton
+            key={item}
+            variant="text"
+            className="w-10"
+            height={8}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -278,7 +318,7 @@ function DashboardChart({
 }) {
   if (loading) return <ChartLoading />
   if (error) return <ChartMessage message="" error={error} />
-  if (empty) return <ChartMessage message="Aucune donnée pour cette période." />
+  if (empty) return <ChartMessage message="Aucune donnée n’est disponible pour cette période." />
   return <div className="h-64 w-full">{children}</div>
 }
 
@@ -286,6 +326,7 @@ export default function DashboardPage() {
   const [periodDays, setPeriodDays] = useState(30)
   const [roomType, setRoomType] = useState('')
   const [distributionType, setDistributionType] = useState<DistributionKey>('byChannel')
+  const reduceMotion = useReducedMotion()
   const ranges = useMemo(() => getDateRanges(periodDays), [periodDays])
   const granularity = periodDays <= 30 ? 'DAY' : periodDays <= 90 ? 'WEEK' : 'MONTH'
   const cancellationGranularity = granularity === 'DAY' ? 'WEEK' : granularity
@@ -327,6 +368,8 @@ export default function DashboardPage() {
     formatter: (value: number) => string
     previous?: number
     isRate?: boolean
+    lowerIsBetter?: boolean
+    icon: ReactNode
   }[] = [
     {
       label: "Taux d'occupation",
@@ -334,18 +377,21 @@ export default function DashboardPage() {
       formatter: percentageFormatter,
       previous: previousSummaryQuery.data?.occupancyRate,
       isRate: true,
+      icon: <BedDouble size={18} strokeWidth={1.7} />,
     },
     {
       label: 'Revenu',
       value: revenue,
       formatter: (value) => currencyFormatter.format(value),
       previous: previousSummaryQuery.data?.revenue,
+      icon: <Banknote size={18} strokeWidth={1.7} />,
     },
     {
       label: 'ADR',
       value: adr,
       formatter: (value) => adrFormatter.format(value),
       previous: previousSummaryQuery.data?.adr,
+      icon: <Tags size={18} strokeWidth={1.7} />,
     },
     {
       label: "Taux d'annulation",
@@ -353,6 +399,8 @@ export default function DashboardPage() {
       formatter: percentageFormatter,
       previous: previousSummaryQuery.data?.cancellationRate,
       isRate: true,
+      lowerIsBetter: true,
+      icon: <CalendarDays size={18} strokeWidth={1.7} />,
     },
   ]
 
@@ -396,7 +444,7 @@ export default function DashboardPage() {
               ))}
             </Select>
             <Select
-              label="Type de chambre (séries)"
+              label="Type de chambre"
               name="dashboard-room-type"
               value={roomType}
               onChange={(event) => setRoomType(event.target.value)}
@@ -415,40 +463,87 @@ export default function DashboardPage() {
 
       {summaryQuery.error ? (
         <Card className="mb-6" role="alert">
-          <p className="mb-0 text-[var(--color-danger)]">{formatError(summaryQuery.error)}</p>
+          <EmptyState
+            icon={<CircleAlert size={25} />}
+            title="Indicateurs indisponibles"
+            description={formatError(summaryQuery.error)}
+          />
+        </Card>
+      ) : summaryQuery.isPending ? (
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" role="status" aria-label="Chargement des indicateurs" aria-busy="true">
+          {stats.map((stat) => (
+            <Card key={stat.label} className="min-h-[152px]">
+              <div className="flex items-start justify-between gap-3">
+                <Skeleton variant="text" className="w-28" />
+                <Skeleton variant="rect" className="size-9" />
+              </div>
+              <Skeleton variant="text" className="my-5 w-2/3" height={32} />
+              <Skeleton variant="text" className="w-3/4" />
+            </Card>
+          ))}
+        </div>
+      ) : !summaryQuery.data ? (
+        <Card className="mb-6">
+          <EmptyState
+            icon={<ChartNoAxesCombined size={25} />}
+            title="Aucun indicateur à afficher"
+            description="Aucune donnée de synthèse n’est disponible pour cette période."
+          />
         </Card>
       ) : (
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => (
-            <StatCard
-              key={stat.label}
-              label={stat.label}
-              value={
-                summaryQuery.isPending ? (
-                  <span className="ui-skeleton" aria-label="Chargement" />
-                ) : (
-                  <AnimatedStatValue value={stat.value} formatter={stat.formatter} />
-                )
-              }
-              detail={
-                summaryQuery.isPending ? (
-                  <span className="ui-skeleton" aria-label="Chargement de la comparaison" />
-                ) : (
-                  <ComparisonDetail
-                    current={stat.value}
-                    previous={stat.previous}
-                    isRate={stat.isRate}
-                    isLoading={previousSummaryQuery.isPending}
-                    error={previousSummaryQuery.error}
-                  />
-                )
-              }
-            />
-          ))}
+        <div className="mb-6 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat, index) => {
+            const trend = getTrend(stat.value, stat.previous, stat.isRate, stat.lowerIsBetter)
+
+            return (
+              <motion.div
+                key={stat.label}
+                className="h-full"
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : index * 0.07 }}
+              >
+                <StatCard
+                  label={stat.label}
+                  value={<AnimatedStatValue value={stat.value} formatter={stat.formatter} />}
+                  detail={
+                    <ComparisonDetail
+                      current={stat.value}
+                      previous={stat.previous}
+                      isRate={stat.isRate}
+                      isLoading={previousSummaryQuery.isPending}
+                      error={previousSummaryQuery.error}
+                    />
+                  }
+                  trend={trend?.label}
+                  trendDirection={trend?.direction}
+                  trendTone={trend?.tone}
+                  icon={stat.icon}
+                />
+              </motion.div>
+            )
+          })}
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {previousSummaryQuery.error && !summaryQuery.error && (
+        <Card padding="sm" className="mb-6" role="alert">
+          <EmptyState
+            className="min-h-40 !p-4"
+            icon={<CircleAlert size={25} />}
+            title="Comparaison indisponible"
+            description={formatError(previousSummaryQuery.error)}
+          />
+        </Card>
+      )}
+
+      <div className="mb-6 grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
+        <motion.div
+          className="min-w-0"
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : 0.12 }}
+        >
         <ChartCard title="Occupation" description="Évolution du taux d’occupation">
           <DashboardChart
             loading={occupancyQuery.isPending}
@@ -459,22 +554,22 @@ export default function DashboardPage() {
               <AreaChart data={occupancyData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
                 <defs>
                   <linearGradient id="occupancy-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={chartTheme.series[0]} stopOpacity={0.32} />
+                    <stop offset="100%" stopColor={chartTheme.series[0]} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 4" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={percentageFormatter} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
+                <CartesianGrid {...chartTheme.grid} vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={percentageFormatter} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} width={52} />
                 <ChartTooltip rate />
                 <Area
                   type="linear"
                   dataKey="value"
-                  stroke="var(--color-accent)"
+                  stroke={chartTheme.series[0]}
                   strokeWidth={2.5}
                   fill="url(#occupancy-fill)"
                   activeDot={{ r: 5, strokeWidth: 0 }}
-                  isAnimationActive
+                  isAnimationActive={!reduceMotion}
                   animationDuration={850}
                   animationEasing="ease-out"
                 />
@@ -482,7 +577,14 @@ export default function DashboardPage() {
             </ResponsiveContainer>
           </DashboardChart>
         </ChartCard>
+        </motion.div>
 
+        <motion.div
+          className="min-w-0"
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : 0.19 }}
+        >
         <ChartCard title="Revenu" description="Revenu enregistré au fil du temps">
           <DashboardChart
             loading={revenueQuery.isPending}
@@ -491,15 +593,15 @@ export default function DashboardPage() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 4" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={(value: number) => numberFormatter.format(value)} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
+                <CartesianGrid {...chartTheme.grid} vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={(value: number) => numberFormatter.format(value)} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} width={52} />
                 <ChartTooltip currency />
                 <Bar
                   dataKey="value"
-                  fill="var(--color-primary)"
+                  fill={chartTheme.series[1]}
                   radius={[5, 5, 0, 0]}
-                  isAnimationActive
+                  isAnimationActive={!reduceMotion}
                   animationDuration={850}
                   animationEasing="ease-out"
                 />
@@ -507,7 +609,14 @@ export default function DashboardPage() {
             </ResponsiveContainer>
           </DashboardChart>
         </ChartCard>
+        </motion.div>
 
+        <motion.div
+          className="min-w-0"
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : 0.26 }}
+        >
         <ChartCard title="Annulations" description="Évolution du taux d’annulation">
           <DashboardChart
             loading={cancellationQuery.isPending}
@@ -516,18 +625,18 @@ export default function DashboardPage() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={cancellationData} margin={{ top: 8, right: 12, left: 0, bottom: 24 }}>
-                <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 4" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={percentageFormatter} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
+                <CartesianGrid {...chartTheme.grid} vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(value) => formatDateLabel(value, 'short')} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={percentageFormatter} tick={chartTheme.axis.tick} stroke={chartTheme.axis.stroke} tickLine={false} axisLine={false} width={52} />
                 <ChartTooltip rate />
                 <Line
                   type="linear"
                   dataKey="value"
-                  stroke="var(--color-danger)"
+                  stroke={chartTheme.series[4]}
                   strokeWidth={2.5}
                   dot={false}
                   activeDot={{ r: 5, strokeWidth: 0 }}
-                  isAnimationActive
+                  isAnimationActive={!reduceMotion}
                   animationDuration={850}
                   animationEasing="ease-out"
                 />
@@ -535,7 +644,14 @@ export default function DashboardPage() {
             </ResponsiveContainer>
           </DashboardChart>
         </ChartCard>
+        </motion.div>
 
+        <motion.div
+          className="min-w-0"
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.38, delay: reduceMotion ? 0 : 0.33 }}
+        >
         <ChartCard
           title="Répartition des réservations"
           description="Part des réservations selon le critère choisi"
@@ -568,22 +684,18 @@ export default function DashboardPage() {
                       innerRadius="58%"
                       outerRadius="82%"
                       paddingAngle={3}
-                      isAnimationActive
+                      isAnimationActive={!reduceMotion}
                       animationDuration={850}
                       animationEasing="ease-out"
                     >
                       {distributionEntries.map((entry, index) => (
-                        <Cell key={entry.name} fill={chartColors[index % chartColors.length]} />
+                        <Cell key={entry.name} fill={chartTheme.series[index % chartTheme.series.length]} />
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{
-                        borderColor: 'var(--color-border)',
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: 'var(--color-surface)',
-                        color: 'var(--color-text)',
-                        boxShadow: 'var(--shadow-soft)',
-                      }}
+                      contentStyle={chartTheme.tooltip.contentStyle}
+                      labelStyle={chartTheme.tooltip.labelStyle}
+                      itemStyle={chartTheme.tooltip.itemStyle}
                       formatter={(value) => [numberFormatter.format(Number(value)), 'Réservations']}
                       labelFormatter={(label) => formatDashboardCategory(String(label))}
                     />
@@ -606,7 +718,7 @@ export default function DashboardPage() {
                     <span className="flex min-w-0 items-center gap-2">
                       <span
                         className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: chartColors[index % chartColors.length] }}
+                        style={{ backgroundColor: chartTheme.series[index % chartTheme.series.length] }}
                         aria-hidden="true"
                       />
                       <span className="truncate">{formatDashboardCategory(entry.name)}</span>
@@ -620,6 +732,7 @@ export default function DashboardPage() {
             </div>
           </DashboardChart>
         </ChartCard>
+        </motion.div>
       </div>
     </div>
   )

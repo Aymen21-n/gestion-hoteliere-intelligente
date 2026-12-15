@@ -25,20 +25,33 @@ import {
 } from '@/auth/staffAccess'
 import { Avatar, Button, ThemeToggle } from '@/components/ui'
 
-const staffLinks: {
-  page: StaffPage
+const staffLinkGroups: {
   label: string
-  end?: boolean
-  icon: LucideIcon
+  links: {
+    page: StaffPage
+    label: string
+    end?: boolean
+    icon: LucideIcon
+  }[]
 }[] = [
-  { page: 'dashboard', label: 'Vue d’ensemble', end: true, icon: LayoutDashboard },
-  { page: 'reservations', label: 'Réservations', icon: CalendarDays },
-  { page: 'rooms', label: 'Chambres', icon: BedDouble },
-  { page: 'clients', label: 'Clients', icon: Users },
-  { page: 'overbooking', label: 'Overbooking', icon: DoorOpen },
-  { page: 'simulation', label: 'Simulation', icon: ChartNoAxesCombined },
-  { page: 'forecast', label: 'Prévision', icon: ChartNoAxesCombined },
-  { page: 'users', label: 'Utilisateurs', icon: UserRoundCog },
+  {
+    label: 'OPÉRATIONS',
+    links: [
+      { page: 'dashboard', label: 'Vue d’ensemble', end: true, icon: LayoutDashboard },
+      { page: 'reservations', label: 'Réservations', icon: CalendarDays },
+      { page: 'rooms', label: 'Chambres', icon: BedDouble },
+      { page: 'clients', label: 'Clients', icon: Users },
+    ],
+  },
+  {
+    label: 'PILOTAGE',
+    links: [
+      { page: 'overbooking', label: 'Overbooking', icon: DoorOpen },
+      { page: 'simulation', label: 'Simulation', icon: ChartNoAxesCombined },
+      { page: 'forecast', label: 'Prévision', icon: ChartNoAxesCombined },
+      { page: 'users', label: 'Utilisateurs', icon: UserRoundCog },
+    ],
+  },
 ]
 
 export default function StaffLayout() {
@@ -70,24 +83,29 @@ export default function StaffLayout() {
           <span className="brand-mark"><span /></span>
           <span className="brand-name">Hotelia<small>HOSPITALITÉ &amp; SÉRÉNITÉ</small></span>
         </NavLink>
-        <div className="staff-sidebar__section-label">ESPACE HÔTEL</div>
         <nav className="staff-navigation" aria-label="Navigation staff">
-          {staffLinks.map(({ page, label, end, icon: Icon }) => {
-            if (!canAccessStaffPage(page, role)) return null
+          {staffLinkGroups.map((group) => {
+            const links = group.links.filter(({ page }) => canAccessStaffPage(page, role))
+            if (links.length === 0) return null
 
             return (
-              <NavLink
-                key={page}
-                to={STAFF_PAGE_ACCESS[page].path}
-                end={end}
-                aria-label={isCollapsed ? label : undefined}
-                title={isCollapsed ? label : undefined}
-                onClick={() => setIsMobileOpen(false)}
-                className={({ isActive }) => `staff-navigation__link${isActive ? ' active' : ''}`}
-              >
-                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                <span>{label}</span>
-              </NavLink>
+              <div className="staff-navigation__group" key={group.label}>
+                <p className="staff-navigation__group-label">{group.label}</p>
+                {links.map(({ page, label, end, icon: Icon }) => (
+                  <NavLink
+                    key={page}
+                    to={STAFF_PAGE_ACCESS[page].path}
+                    end={end}
+                    aria-label={isCollapsed ? label : undefined}
+                    title={isCollapsed ? label : undefined}
+                    onClick={() => setIsMobileOpen(false)}
+                    className={({ isActive }) => `staff-navigation__link${isActive ? ' active' : ''}`}
+                  >
+                    <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+              </div>
             )
           })}
         </nav>
@@ -136,7 +154,11 @@ export default function StaffLayout() {
           <div className="staff-header__actions">
             <ThemeToggle />
             <span className="header-divider" />
-            <Link className="staff-identity" to={STAFF_PAGE_ACCESS.profile.path}>
+            <Link
+              className="staff-identity"
+              to={STAFF_PAGE_ACCESS.profile.path}
+              aria-label={`Ouvrir le profil de ${user?.fullName ?? 'Utilisateur'}`}
+            >
               <Avatar name={user?.fullName} />
               <span><strong>{user?.fullName ?? 'Utilisateur'}</strong><small>{role ?? 'Équipe hôtelière'}</small></span>
             </Link>
