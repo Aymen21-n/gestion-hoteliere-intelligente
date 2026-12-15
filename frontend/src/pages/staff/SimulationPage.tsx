@@ -19,11 +19,14 @@ import { ApiRequestError } from '@/api'
 import {
   Button,
   Card,
+  EmptyState,
   Input,
   PageHeader,
   Select,
+  Skeleton,
   Slider,
   StatCard,
+  chartTheme,
 } from '@/components/ui'
 import {
   type OverbookingRecommendation,
@@ -102,7 +105,7 @@ function ChartCard({
   children: ReactNode
 }) {
   return (
-    <Card as="section" className="min-w-0">
+    <Card as="section" className="h-full min-w-0">
       <div className="mb-5">
         <h2 className="mb-1 text-lg">{title}</h2>
         <p className="mb-0 text-sm text-[var(--color-text-muted)]">
@@ -244,7 +247,7 @@ export default function SimulationPage() {
       <Card as="section" className="space-y-5">
         <h2 className="text-xl">Paramètres « et si »</h2>
         <form
-          className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 items-end gap-5 md:grid-cols-2 xl:grid-cols-3"
           onSubmit={handleSubmit}
           noValidate
         >
@@ -255,6 +258,7 @@ export default function SimulationPage() {
             value={date}
             onChange={(event) => setDate(event.target.value)}
             required
+            hint="Choisissez la date d’arrivée à simuler."
           />
 
           <Select
@@ -263,6 +267,7 @@ export default function SimulationPage() {
             value={roomTypeId}
             onChange={(event) => setRoomTypeId(event.target.value)}
             disabled={roomTypesQuery.isLoading}
+            hint="Laissez tous les types pour analyser l’ensemble de l’hôtel."
           >
             <option value="">Tous les types de chambre</option>
             {(roomTypesQuery.data ?? []).map((roomType) =>
@@ -294,48 +299,7 @@ export default function SimulationPage() {
             value={extraBookings}
             onChange={(event) => setExtraBookings(event.target.value)}
             required
-          />
-
-          <Input
-            type="number"
-            name="simulation-cancellation-multiplier"
-            label="Multiplicateur d’annulation"
-            min="0"
-            step="0.1"
-            value={cancellationMultiplier}
-            onChange={(event) => setCancellationMultiplier(event.target.value)}
-            required
-          />
-
-          <Input
-            type="number"
-            name="simulation-rooms-out-of-service"
-            label="Chambres hors service"
-            min="0"
-            step="1"
-            value={roomsOutOfService}
-            onChange={(event) => setRoomsOutOfService(event.target.value)}
-          />
-
-          <Input
-            type="number"
-            name="simulation-capacity-override"
-            label="Capacité forcée"
-            min="1"
-            step="1"
-            value={capacityOverride}
-            placeholder="Capacité réelle de l'hôtel"
-            onChange={(event) => {
-              const value = event.target.value
-              setCapacityOverride(value)
-              if (
-                value === '' ||
-                (Number.isInteger(Number(value)) && Number(value) > 0)
-              ) {
-                setCapacityOverrideError('')
-              }
-            }}
-            error={capacityOverrideError || undefined}
+            hint="Nombre de réservations supplémentaires du scénario."
           />
 
           <Slider
@@ -349,34 +313,98 @@ export default function SimulationPage() {
             hint="Seuil maximal de risque de refus accepté."
           />
 
-          <Button type="submit" size="lg" disabled={isPending || !date}>
-            {isPending ? 'Simulation en cours…' : 'Lancer la simulation'}
-          </Button>
+          <details className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 md:col-span-2 xl:col-span-3">
+            <summary className="cursor-pointer font-semibold">
+              Paramètres avancés
+            </summary>
+            <div className="mt-4 grid grid-cols-1 items-end gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <Input
+                type="number"
+                name="simulation-capacity-override"
+                label="Capacité forcée"
+                min="1"
+                step="1"
+                value={capacityOverride}
+                placeholder="Capacité réelle de l'hôtel"
+                hint="Remplacez temporairement la capacité habituelle."
+                onChange={(event) => {
+                  const value = event.target.value
+                  setCapacityOverride(value)
+                  if (
+                    value === '' ||
+                    (Number.isInteger(Number(value)) && Number(value) > 0)
+                  ) {
+                    setCapacityOverrideError('')
+                  }
+                }}
+                error={capacityOverrideError || undefined}
+              />
+              <Input
+                type="number"
+                name="simulation-rooms-out-of-service"
+                label="Chambres hors service"
+                min="0"
+                step="1"
+                value={roomsOutOfService}
+                hint="Chambres indisponibles pour cette date."
+                onChange={(event) => setRoomsOutOfService(event.target.value)}
+              />
+              <Input
+                type="number"
+                name="simulation-cancellation-multiplier"
+                label="Multiplicateur d’annulation"
+                min="0"
+                step="0.1"
+                value={cancellationMultiplier}
+                hint="Ajuste le taux d’annulation simulé."
+                onChange={(event) => setCancellationMultiplier(event.target.value)}
+                required
+              />
+            </div>
+          </details>
+
+          <div className="flex justify-end md:col-span-2 xl:col-span-3">
+            <Button type="submit" size="lg" disabled={isPending || !date}>
+              {isPending ? 'Simulation en cours…' : 'Lancer la simulation'}
+            </Button>
+          </div>
         </form>
 
         {roomTypesQuery.isLoading && (
-          <p role="status" className="text-sm text-[var(--color-text-muted)]">
-            Chargement des types de chambre…
-          </p>
+          <div role="status" aria-label="Chargement des types de chambre">
+            <Skeleton className="w-48" />
+          </div>
         )}
         {roomTypesQuery.isError && (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
-            Impossible de charger les types de chambre. La simulation reste
-            disponible pour l’ensemble de l’hôtel.
-          </p>
+          <div role="alert">
+            <EmptyState
+              title="Types de chambre indisponibles"
+              description="Impossible de charger les types de chambre. La simulation reste disponible pour l’ensemble de l’hôtel."
+            />
+          </div>
         )}
         {isPending && (
-          <p role="status" className="text-sm text-[var(--color-text-muted)]">
-            Calcul de la simulation et de la recommandation de référence…
-          </p>
+          <div
+            role="status"
+            aria-label="Calcul de la simulation et de la recommandation"
+            aria-busy="true"
+            className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3"
+          >
+            {[1, 2, 3].map((item) => (
+              <Card key={item} className="min-h-36">
+                <Skeleton className="mb-5 w-2/3" />
+                <Skeleton variant="rect" className="h-12 w-3/4" />
+              </Card>
+            ))}
+          </div>
         )}
         {requestError && (
-          <p
-            role="alert"
-            className="rounded-[var(--radius-sm)] bg-[var(--color-danger-soft)] p-3 text-[var(--color-danger)]"
-          >
-            {formatError(requestError)}
-          </p>
+          <div role="alert">
+            <EmptyState
+              title="Simulation indisponible"
+              description={formatError(requestError)}
+            />
+          </div>
         )}
       </Card>
 
@@ -388,7 +416,7 @@ export default function SimulationPage() {
           transition={{ duration: 0.35 }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
             <StatCard
               label="Risque de refus simulé"
               value={simulatedRisk === undefined ? '—' : formatPercentage(simulatedRisk)}
@@ -429,7 +457,7 @@ export default function SimulationPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
             <ChartCard
               title="Risque de refus selon les réservations en plus"
               description="Les repères indiquent le scénario simulé et le seuil maximal de risque."
@@ -438,18 +466,28 @@ export default function SimulationPage() {
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={riskCurve} margin={{ top: 36, right: 88, bottom: 42, left: 0 }}>
-                      <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
+                      <CartesianGrid {...chartTheme.grid} vertical={false} />
                       <XAxis
                         dataKey="extraBookings"
-                        stroke="var(--color-text-muted)"
+                        stroke={chartTheme.axis.stroke}
+                        tick={chartTheme.axis.tick}
                         tickLine={false}
-                        label={{ value: 'Réservations en plus', position: 'insideBottom', offset: -22, fill: 'var(--color-text-muted)' }}
+                        axisLine={false}
+                        label={{
+                          value: 'Réservations en plus',
+                          position: 'insideBottom',
+                          offset: -22,
+                          fill: chartTheme.axis.stroke,
+                          fontSize: chartTheme.axis.tick.fontSize,
+                        }}
                       />
                       <YAxis
                         domain={[0, 100]}
                         tickFormatter={(value: number) => `${numberFormat.format(value)} %`}
-                        stroke="var(--color-text-muted)"
+                        stroke={chartTheme.axis.stroke}
+                        tick={chartTheme.axis.tick}
                         tickLine={false}
+                        axisLine={false}
                         width={58}
                       />
                       <Tooltip
@@ -458,7 +496,10 @@ export default function SimulationPage() {
                           if (!active || !point) return null
 
                           return (
-                            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)] shadow-[var(--shadow-soft)]">
+                            <div
+                              className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text)] shadow-[var(--shadow-card)]"
+                              style={chartTheme.tooltip.contentStyle}
+                            >
                               {integerFormat.format(point.extraBookings)}{' '}
                               réservations en plus :{' '}
                               {numberFormat.format(point.refusalRisk)} % de
@@ -469,9 +510,15 @@ export default function SimulationPage() {
                       />
                       <ReferenceLine
                         x={Number(extraBookings)}
-                        stroke="var(--color-accent)"
+                        stroke={chartTheme.series[1]}
                         strokeDasharray="5 5"
-                        label={{ value: 'Scénario', fill: 'var(--color-accent)', position: 'top' }}
+                        label={{
+                          value: 'Scénario',
+                          fill: chartTheme.series[1],
+                          position: 'top',
+                          fontSize: chartTheme.axis.tick.fontSize,
+                          fontWeight: 600,
+                        }}
                       />
                       {simulationResult.riskThreshold !== undefined && (
                         <ReferenceLine
@@ -483,6 +530,8 @@ export default function SimulationPage() {
                             fill: 'var(--color-danger)',
                             position: 'right',
                             offset: 8,
+                            fontSize: chartTheme.axis.tick.fontSize,
+                            fontWeight: 600,
                           }}
                         />
                       )}
@@ -491,7 +540,7 @@ export default function SimulationPage() {
                           x={Number(extraBookings)}
                           y={asPercentage(simulatedRisk)}
                           r={6}
-                          fill="var(--color-accent)"
+                          fill={chartTheme.series[1]}
                           stroke="var(--color-surface)"
                           strokeWidth={2}
                         />
@@ -500,19 +549,21 @@ export default function SimulationPage() {
                         type="monotone"
                         dataKey="refusalRisk"
                         name="Risque de refus"
-                        stroke="var(--color-primary)"
+                        stroke={chartTheme.series[0]}
                         strokeWidth={3}
-                        activeDot={{ r: 6, fill: 'var(--color-accent)' }}
-                        dot={{ r: 3, fill: 'var(--color-primary)' }}
+                        activeDot={{ r: 6, fill: chartTheme.series[1] }}
+                        dot={{ r: 3, fill: chartTheme.series[0] }}
                         isAnimationActive={!prefersReducedMotion}
                       />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="text-sm text-[var(--color-text-muted)]">
-                  La courbe de risque n’est pas disponible pour ce résultat.
-                </p>
+                <EmptyState
+                  title="Courbe de risque indisponible"
+                  description="La courbe de risque n’est pas disponible pour ce résultat."
+                  className="min-h-64"
+                />
               )}
             </ChartCard>
 
@@ -524,30 +575,33 @@ export default function SimulationPage() {
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={attendanceData} margin={{ top: 28, right: 12, bottom: 4, left: 0 }}>
-                      <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" />
-                      <XAxis dataKey="label" stroke="var(--color-text-muted)" tickLine={false} />
-                      <YAxis
-                        stroke="var(--color-text-muted)"
+                      <CartesianGrid {...chartTheme.grid} vertical={false} />
+                      <XAxis
+                        dataKey="label"
+                        stroke={chartTheme.axis.stroke}
+                        tick={chartTheme.axis.tick}
                         tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        stroke={chartTheme.axis.stroke}
+                        tick={chartTheme.axis.tick}
+                        tickLine={false}
+                        axisLine={false}
                         allowDecimals={false}
                         domain={[0, attendanceMax]}
                         tickCount={5}
                         tickFormatter={(value: number) => integerFormat.format(value)}
                       />
                       <Tooltip
-                        contentStyle={{
-                          borderColor: 'var(--color-border)',
-                          borderRadius: 'var(--radius-md)',
-                          backgroundColor: 'var(--color-surface)',
-                          color: 'var(--color-text)',
-                          boxShadow: 'var(--shadow-soft)',
-                        }}
+                        contentStyle={chartTheme.tooltip.contentStyle}
+                        labelStyle={chartTheme.tooltip.labelStyle}
+                        itemStyle={chartTheme.tooltip.itemStyle}
                         formatter={(value) => [numberFormat.format(Number(value)), 'Chambres']}
                       />
                       <Bar
                         dataKey="value"
                         name="Chambres"
-                        radius={[6, 6, 0, 0]}
                         isAnimationActive={!prefersReducedMotion}
                       >
                         {attendanceData.map((entry) => (
@@ -558,8 +612,8 @@ export default function SimulationPage() {
                               expectedShowUpsExceedCapacity
                                 ? 'var(--color-danger)'
                                 : entry.label === 'Présents attendus'
-                                  ? 'var(--color-primary)'
-                                  : 'var(--color-accent)'
+                                  ? chartTheme.series[0]
+                                  : chartTheme.series[1]
                             }
                           />
                         ))}
@@ -573,13 +627,23 @@ export default function SimulationPage() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="text-sm text-[var(--color-text-muted)]">
-                  Les présents attendus ou la capacité ne sont pas disponibles.
-                </p>
+                <EmptyState
+                  title="Comparaison indisponible"
+                  description="Les présents attendus ou la capacité ne sont pas disponibles."
+                  className="min-h-64"
+                />
               )}
             </ChartCard>
           </div>
         </motion.section>
+      )}
+      {!simulationResult && !isPending && !requestError && (
+        <Card as="section">
+          <EmptyState
+            title="Aucun scénario simulé"
+            description="Renseignez les paramètres puis lancez une simulation pour comparer le risque et le gain attendu."
+          />
+        </Card>
       )}
     </main>
   )

@@ -4,11 +4,14 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Input,
   PageHeader,
   ProgressBar,
   Select,
   Slider,
+  Skeleton,
+  StatCard,
 } from '@/components/ui'
 import { useOverbookingRecommendation } from '@/hooks/useOverbooking'
 import { useRoomTypes } from '@/hooks/useRooms'
@@ -150,7 +153,7 @@ export default function OverbookingPage() {
       <Card as="section" className="space-y-5">
         <h2 className="text-xl">Paramètres de simulation</h2>
         <form
-          className="grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 items-end gap-5 md:grid-cols-2 xl:grid-cols-3"
           onSubmit={handleSubmit}
         >
           <Input
@@ -160,6 +163,7 @@ export default function OverbookingPage() {
             value={date}
             onChange={(event) => setDate(event.target.value)}
             required
+            hint="Choisissez la date d’arrivée à analyser."
           />
 
           <Select
@@ -168,6 +172,7 @@ export default function OverbookingPage() {
             value={roomTypeId}
             onChange={(event) => setRoomTypeId(event.target.value)}
             disabled={roomTypesQuery.isLoading || roomTypesQuery.isError}
+            hint="Laissez tous les types pour analyser l’ensemble de l’hôtel."
           >
             <option value="">Tous les types de chambre</option>
             {roomTypesQuery.data?.map((roomType) =>
@@ -188,6 +193,7 @@ export default function OverbookingPage() {
             value={relocationCost}
             onChange={(event) => setRelocationCost(event.target.value)}
             required
+            hint="Coût estimé du relogement d’un client refusé."
           />
 
           <Slider
@@ -210,42 +216,57 @@ export default function OverbookingPage() {
             value={maxExtraBookings}
             onChange={(event) => setMaxExtraBookings(event.target.value)}
             required
+            hint="Limite supérieure des réservations supplémentaires à tester."
           />
 
-          <Button
-            type="submit"
-            size="lg"
-            disabled={recommendation.isPending || !date}
-          >
-            {recommendation.isPending
-              ? 'Calcul en cours…'
-              : 'Calculer la recommandation'}
-          </Button>
+          <div className="flex justify-end md:col-span-2 xl:col-span-3">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={recommendation.isPending || !date}
+            >
+              {recommendation.isPending
+                ? 'Calcul en cours…'
+                : 'Calculer la recommandation'}
+            </Button>
+          </div>
         </form>
 
         {roomTypesQuery.isLoading && (
-          <p role="status" className="text-sm text-[var(--color-text-muted)]">
-            Chargement des types de chambre…
-          </p>
+          <div role="status" aria-label="Chargement des types de chambre">
+            <Skeleton className="w-48" />
+          </div>
         )}
         {roomTypesQuery.isError && (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
-            Impossible de charger les types de chambre. La simulation reste
-            disponible pour l’ensemble de l’hôtel.
-          </p>
+          <div role="alert">
+            <EmptyState
+              title="Types de chambre indisponibles"
+              description="Impossible de charger les types de chambre. La recommandation reste disponible pour l’ensemble de l’hôtel."
+            />
+          </div>
         )}
         {recommendation.isPending && (
-          <p role="status" className="text-sm text-[var(--color-text-muted)]">
-            Analyse des réservations et calcul du risque…
-          </p>
+          <div
+            role="status"
+            aria-label="Analyse des réservations et calcul du risque"
+            aria-busy="true"
+            className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3"
+          >
+            {[1, 2, 3].map((item) => (
+              <Card key={item} className="min-h-36">
+                <Skeleton className="mb-5 w-2/3" />
+                <Skeleton variant="rect" className="h-12 w-3/4" />
+              </Card>
+            ))}
+          </div>
         )}
         {recommendation.isError && (
-          <p
-            role="alert"
-            className="rounded-[var(--radius-sm)] bg-[var(--color-danger-soft)] p-3 text-[var(--color-danger)]"
-          >
-            {getErrorMessage(recommendation.error)}
-          </p>
+          <div role="alert">
+            <EmptyState
+              title="Recommandation indisponible"
+              description={getErrorMessage(recommendation.error)}
+            />
+          </div>
         )}
       </Card>
 
@@ -257,33 +278,43 @@ export default function OverbookingPage() {
               <Badge tone="info">Modèle {result.modelVersion}</Badge>
             )}
           </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card className="flex flex-col justify-center text-center">
-              <p className="mb-2 text-sm text-[var(--color-text-muted)]">
-                Réservations supplémentaires recommandées
-              </p>
-              <p
-                className="m-0 font-display text-6xl font-semibold text-[var(--color-primary)]"
-                aria-live="polite"
-              >
-                {result.recommendedExtraBookings ?? '—'}
-              </p>
-            </Card>
+          <div className="mb-4 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <StatCard
+              label="Réservations supplémentaires recommandées"
+              value={result.recommendedExtraBookings ?? '—'}
+              detail="Pour le seuil de risque choisi"
+            />
+            <StatCard
+              label="Gain attendu de référence"
+              value={
+                result.expectedGain === undefined
+                  ? '—'
+                  : currencyFormat.format(result.expectedGain)
+              }
+              detail={
+                result.expectedCancellations === undefined
+                  ? 'Estimation financière'
+                  : `Annulations attendues : ${numberFormat.format(result.expectedCancellations)}`
+              }
+            />
+          </div>
 
-            <Card className="flex items-center justify-center">
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
+            <Card as="section" className="flex h-full min-h-64 items-center justify-center">
               {result.refusalRiskAtRecommendation !== undefined ? (
                 <RiskGauge
                   risk={result.refusalRiskAtRecommendation}
                   threshold={resultThreshold}
                 />
               ) : (
-                <p className="text-sm text-[var(--color-text-muted)]">
-                  Le risque de refus n’est pas disponible.
-                </p>
+                <EmptyState
+                  title="Risque indisponible"
+                  description="Le risque de refus n’est pas disponible pour cette recommandation."
+                />
               )}
             </Card>
 
-            <Card className="flex flex-col justify-center">
+            <Card as="section" className="flex h-full min-h-64 flex-col justify-center">
               <h3 className="mb-3 text-lg">
                 Présence attendue sans réservation en plus
               </h3>
@@ -310,26 +341,16 @@ export default function OverbookingPage() {
               />
             </Card>
           </div>
-
-          <Card className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="mb-1 text-sm text-[var(--color-text-muted)]">
-                Gain attendu de référence
-              </p>
-              <p className="m-0 text-3xl font-semibold">
-                {result.expectedGain === undefined
-                  ? '—'
-                  : currencyFormat.format(result.expectedGain)}
-              </p>
-            </div>
-            {result.expectedCancellations !== undefined && (
-              <p className="m-0 text-sm text-[var(--color-text-muted)]">
-                Annulations attendues :{' '}
-                {numberFormat.format(result.expectedCancellations)}
-              </p>
-            )}
-          </Card>
         </section>
+      )}
+
+      {!result && !recommendation.isPending && !recommendation.isError && (
+        <Card as="section">
+          <EmptyState
+            title="Aucune recommandation à afficher"
+            description="Renseignez les paramètres puis lancez le calcul pour obtenir une recommandation."
+          />
+        </Card>
       )}
     </main>
   )

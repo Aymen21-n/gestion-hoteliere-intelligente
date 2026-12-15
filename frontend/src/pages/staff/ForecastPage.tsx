@@ -14,10 +14,13 @@ import {
   Badge,
   Card,
   DataTable,
+  EmptyState,
   Input,
   PageHeader,
   Slider,
+  Skeleton,
   type DataTableColumn,
+  chartTheme,
 } from '@/components/ui'
 import {
   type OccupancyForecastDay,
@@ -162,11 +165,20 @@ export default function ForecastPage() {
         eyebrow="Pilotage des risques"
         title="Prévision d’occupation"
         description="Suivez l’occupation prévue et repérez les journées qui dépassent votre seuil de risque."
+        actions={
+          forecast.data && (
+            <Badge tone={riskDaysCount > 0 ? 'danger' : 'success'}>
+              {riskDaysCount > 0
+                ? `${riskDaysCount} jours à risque (> ${riskThreshold} %)`
+                : `Aucun jour à risque (> ${riskThreshold} %)`}
+            </Badge>
+          )
+        }
       />
 
       <Card
         as="section"
-        className="grid grid-cols-1 items-end gap-5 md:grid-cols-2"
+        className="grid grid-cols-1 items-end gap-5 lg:grid-cols-3"
       >
         <Input
           type="date"
@@ -175,6 +187,7 @@ export default function ForecastPage() {
           value={from}
           onChange={(event) => setFrom(event.target.value)}
           required
+          hint="Les prévisions commencent à partir de cette date."
         />
         <Slider
           name="forecast-risk-threshold"
@@ -189,32 +202,49 @@ export default function ForecastPage() {
       </Card>
 
       {forecast.isLoading && (
-        <p role="status" className="text-sm text-[var(--color-text-muted)]">
-          Chargement des prévisions d’occupation…
-        </p>
+        <div
+          role="status"
+          aria-label="Chargement des prévisions d’occupation"
+          aria-busy="true"
+          className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2"
+        >
+          <Card className="min-h-96">
+            <Skeleton className="mb-5 w-2/3" />
+            <Skeleton variant="rect" className="h-72 w-full" />
+          </Card>
+          <Card className="min-h-96">
+            <Skeleton className="mb-5 w-1/2" />
+            <div className="space-y-4">
+              {[1, 2, 3, 4, 5].map((item) => (
+                <Skeleton key={item} className="w-full" />
+              ))}
+            </div>
+          </Card>
+        </div>
       )}
 
       {forecast.isError && (
-        <p
-          role="alert"
-          className="rounded-[var(--radius-sm)] bg-[var(--color-danger-soft)] p-3 text-[var(--color-danger)]"
-        >
-          {formatError(forecast.error)}
-        </p>
+        <Card role="alert">
+          <EmptyState
+            title="Prévisions indisponibles"
+            description={formatError(forecast.error)}
+          />
+        </Card>
       )}
 
       {forecast.data && forecast.data.length === 0 && (
         <Card as="section">
-          <p className="m-0 text-sm text-[var(--color-text-muted)]">
-            Aucune prévision d’occupation n’est disponible pour cette période.
-          </p>
+          <EmptyState
+            title="Aucune prévision disponible"
+            description="Aucune prévision d’occupation n’est disponible pour cette période."
+          />
         </Card>
       )}
 
       {rows.length > 0 && (
         <>
-          <Card as="section" className="min-w-0">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <Card as="section" className="h-full min-w-0">
+            <div className="mb-5">
               <div>
                 <h2 className="mb-1 text-lg">Occupation prévue sur 30 jours</h2>
                 <p className="mb-0 text-sm text-[var(--color-text-muted)]">
@@ -223,20 +253,21 @@ export default function ForecastPage() {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-4 text-sm">
                   <span className="flex items-center gap-2">
-                    <span className="w-6 border-t-2 border-[var(--color-primary)]" />
+                    <span
+                      className="w-6 border-t-2"
+                      style={{ borderColor: chartTheme.series[0] }}
+                    />
                     Occupation prévue
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="w-6 border-t-2 border-dashed border-[var(--color-text-muted)]" />
+                    <span
+                      className="w-6 border-t-2 border-dashed"
+                      style={{ borderColor: chartTheme.axis.stroke }}
+                    />
                     Capacité
                   </span>
                 </div>
               </div>
-              <Badge tone={riskDaysCount > 0 ? 'danger' : 'success'}>
-                {riskDaysCount > 0
-                  ? `${riskDaysCount} jours à risque (> ${riskThreshold} %)`
-                  : `Aucun jour à risque (> ${riskThreshold} %)`}
-              </Badge>
             </div>
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -244,17 +275,16 @@ export default function ForecastPage() {
                   data={chartRows}
                   margin={{ top: 12, right: 12, bottom: 36, left: 0 }}
                 >
-                  <CartesianGrid
-                    stroke="var(--color-border)"
-                    strokeDasharray="3 3"
-                  />
+                  <CartesianGrid {...chartTheme.grid} vertical={false} />
                   <XAxis
                     dataKey="date"
                     tickFormatter={(value: string) =>
                       chartDateFormat.format(new Date(`${value}T00:00:00`))
                     }
-                    stroke="var(--color-text-muted)"
+                    stroke={chartTheme.axis.stroke}
+                    tick={chartTheme.axis.tick}
                     tickLine={false}
+                    axisLine={false}
                     padding={{ left: 28, right: 8 }}
                     interval={Math.max(0, Math.ceil(chartRows.length / 8) - 1)}
                     angle={-45}
@@ -263,8 +293,10 @@ export default function ForecastPage() {
                     tickMargin={8}
                   />
                   <YAxis
-                    stroke="var(--color-text-muted)"
+                    stroke={chartTheme.axis.stroke}
+                    tick={chartTheme.axis.tick}
                     tickLine={false}
+                    axisLine={false}
                     allowDecimals={false}
                     width={58}
                     domain={[0, chartCapacityMax]}
@@ -289,7 +321,8 @@ export default function ForecastPage() {
 
                       return (
                         <div
-                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[var(--color-text)] shadow-[var(--shadow-soft)]"
+                          className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[var(--color-text)] shadow-[var(--shadow-card)]"
+                          style={chartTheme.tooltip.contentStyle}
                         >
                           <p className="mb-2 font-semibold">
                             {formatDate(String(label))}
@@ -325,17 +358,17 @@ export default function ForecastPage() {
                     type="linear"
                     dataKey="expectedOccupiedRooms"
                     name="Occupation prévue"
-                    stroke="var(--color-primary)"
+                    stroke={chartTheme.series[0]}
                     strokeWidth={3}
-                    activeDot={{ r: 6, fill: 'var(--color-accent)' }}
-                    dot={{ r: 3, fill: 'var(--color-primary)' }}
+                    activeDot={{ r: 6, fill: chartTheme.series[1] }}
+                    dot={{ r: 3, fill: chartTheme.series[0] }}
                     connectNulls={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="capacity"
                     name="Capacité"
-                    stroke="var(--color-text-muted)"
+                    stroke={chartTheme.axis.stroke}
                     strokeWidth={2}
                     strokeDasharray="5 5"
                     dot={false}
