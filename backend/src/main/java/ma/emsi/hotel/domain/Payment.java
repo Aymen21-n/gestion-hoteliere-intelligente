@@ -30,7 +30,7 @@ public class Payment {
 
     @Column(nullable = false, length = 3)
     @JdbcTypeCode(SqlTypes.CHAR)
-    private String currency = "MAD";
+    private String currency = "EUR";
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)

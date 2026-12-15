@@ -1697,11 +1697,11 @@ export interface components {
             reservationId?: number;
             /**
              * Format: decimal
-             * @description MAD
+             * @description EUR
              */
             amount?: number;
             /** @enum {string} */
-            currency?: "MAD";
+            currency?: "EUR";
             /** @enum {string} */
             method?: "CARD" | "CASH" | "TRANSFER";
             paymentOption?: components["schemas"]["PaymentOption"];
@@ -1754,7 +1754,7 @@ export interface components {
             touristTaxAmount?: number;
             /**
              * Format: decimal
-             * @description TTC in MAD
+             * @description TTC in EUR
              */
             total?: number;
             /** @enum {string} */

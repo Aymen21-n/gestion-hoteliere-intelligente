@@ -1363,8 +1363,8 @@ components:
         revpar: { type: number, format: double, description: Revenue per available room }
         cancellationRate: { type: number, format: double }
         revenue: { type: number, format: double }
-        revenueCollected: { type: number, format: double, description: Paid successfully during this period, MAD }
-        amountOutstanding: { type: number, format: double, description: Remaining amount for reservations arriving during this period, MAD }
+        revenueCollected: { type: number, format: double, description: Paid successfully during this period, EUR }
+        amountOutstanding: { type: number, format: double, description: Remaining amount for reservations arriving during this period, EUR }
         averageLeadTimeDays: { type: number, format: double }
         reservationsByStatus:
           type: object
@@ -1527,8 +1527,8 @@ components:
       properties:
         id: { type: integer, format: int64 }
         reservationId: { type: integer, format: int64 }
-        amount: { type: number, format: decimal, description: MAD }
-        currency: { type: string, enum: [MAD] }
+        amount: { type: number, format: decimal, description: EUR }
+        currency: { type: string, enum: [EUR] }
         method: { type: string, enum: [CARD, CASH, TRANSFER] }
         paymentOption: { $ref: '#/components/schemas/PaymentOption' }
         status: { $ref: '#/components/schemas/PaymentState' }
@@ -1561,7 +1561,7 @@ components:
         subtotal: { type: number, format: decimal }
         vatAmount: { type: number, format: decimal }
         touristTaxAmount: { type: number, format: decimal }
-        total: { type: number, format: decimal, description: TTC in MAD }
+        total: { type: number, format: decimal, description: TTC in EUR }
         status: { type: string, enum: [ISSUED, PAID, CREDITED] }
         type: { type: string, enum: [INVOICE, CREDIT_NOTE] }
         relatedInvoiceId: { type: integer, format: int64, nullable: true }
