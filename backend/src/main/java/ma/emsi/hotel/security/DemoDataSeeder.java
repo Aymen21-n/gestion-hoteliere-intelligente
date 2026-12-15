@@ -16,6 +16,11 @@ import ma.emsi.hotel.domain.PaymentState;
 import ma.emsi.hotel.domain.PaymentStatus;
 import ma.emsi.hotel.domain.Refund;
 import ma.emsi.hotel.domain.User;
+import ma.emsi.hotel.domain.MarketSegment;
+import ma.emsi.hotel.domain.CustomerType;
+import ma.emsi.hotel.domain.DepositType;
+import ma.emsi.hotel.domain.DistributionChannel;
+import ma.emsi.hotel.domain.MealPlan;
 import ma.emsi.hotel.dto.PaymentDtos;
 import ma.emsi.hotel.repository.ClientRepository;
 import ma.emsi.hotel.repository.PaymentRepository;
@@ -436,14 +441,17 @@ public class DemoDataSeeder implements CommandLineRunner {
         reservation.setAdults(adults);
         reservation.setChildren(random.nextInt(maxGuests - adults + 1));
         reservation.setBabies(random.nextInt(2));
-        reservation.setMealPlan(new String[]{"BB", "HB", "FB", "SC", "Undefined"}[random.nextInt(5)]);
-        reservation.setDepositType(new String[]{"NO_DEPOSIT", "NON_REFUND", "REFUNDABLE"}[random.nextInt(3)]);
-        reservation.setMarketSegment(new String[]{"Direct", "Corporate", "Online TA", "Offline TA/TO",
-                "Complementary", "Groups", "Undefined", "Aviation"}[random.nextInt(8)]);
-        reservation.setDistributionChannel(new String[]{"DIRECT", "TA/TO", "CORPORATE", "GDS", "UNDEFINED"}
-                [random.nextInt(5)]);
-        reservation.setCustomerType(new String[]{"Transient", "Transient-Party", "Contract", "Group"}
-                [random.nextInt(4)]);
+        MealPlan[] mealPlans = MealPlan.values();
+        reservation.setMealPlan(mealPlans[random.nextInt(mealPlans.length)].name());
+        DepositType[] depositTypes = DepositType.values();
+        reservation.setDepositType(depositTypes[random.nextInt(depositTypes.length)].name());
+        MarketSegment[] marketSegments = MarketSegment.values();
+        reservation.setMarketSegment(marketSegments[random.nextInt(marketSegments.length)].name());
+        DistributionChannel[] distributionChannels = DistributionChannel.values();
+        reservation.setDistributionChannel(
+                distributionChannels[random.nextInt(distributionChannels.length)].name());
+        CustomerType[] customerTypes = CustomerType.values();
+        reservation.setCustomerType(customerTypes[random.nextInt(customerTypes.length)].name());
         BigDecimal baseRate = room.getRoomType().getBaseRate();
         BigDecimal rateMultiplier = BigDecimal.valueOf(85 + random.nextInt(36), 2);
         BigDecimal nightlyRate = baseRate.multiply(rateMultiplier).setScale(2, RoundingMode.HALF_UP);
